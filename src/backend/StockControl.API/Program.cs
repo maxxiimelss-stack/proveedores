@@ -11,6 +11,7 @@ opciones.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles)
 
 builder.Services.AddDbContext<ApplicationDbContext>(opciones => 
     opciones.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))); 
+builder.Services.AddAutoMapper(_ => { }, typeof(Program).Assembly);
 var app = builder.Build();
 
 
