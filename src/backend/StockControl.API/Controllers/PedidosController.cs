@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -31,78 +27,91 @@ namespace StockControl.API.Controllers
                 .Include(p => p.Proveedor)
                 .Where(p => p.Proveedor.Activo)
                 .OrderByDescending(p => p.Fecha)
-                .ToListAsync(); 
+                .ToListAsync();
 
-            return mapper.Map<IEnumerable<PedidoDTO>>(pedidos); 
+            return mapper.Map<IEnumerable<PedidoDTO>>(pedidos);
         }
 
         [HttpGet("{id:int}", Name = "ObtenerPedido")]
-        public async Task<ActionResult<PedidoDTO>> Get (int id)
+        public async Task<ActionResult<PedidoDTO>> Get(int id)
         {
-            var pedidos = await context.Pedidos
+            var pedido = await context.Pedidos
                 .Include(p => p.Proveedor)
                 .FirstOrDefaultAsync(p => p.Id == id && p.Proveedor.Activo);
 
-            if (pedidos is null)
+            if (pedido is null)
             {
-                return NotFound(); 
-            } 
+                return NotFound();
+            }
 
-            return mapper.Map<PedidoDTO>(pedidos); 
+            return mapper.Map<PedidoDTO>(pedido);
         }
 
         [HttpPost]
-        public async Task<ActionResult<PedidoCreacionDTO>> Post(PedidoCreacionDTO pedidoCreacionDTO)
+        public async Task<ActionResult<PedidoDTO>> Post(PedidoCreacionDTO pedidoCreacionDTO)
         {
             var existeProveedor = await context.Proveedores
                 .AnyAsync(p => p.Id == pedidoCreacionDTO.ProveedorId && p.Activo);
 
             if (!existeProveedor)
             {
-                return BadRequest("El proveedor especificado no exisee");
+                return BadRequest("El proveedor especificado no existe.");
             }
-            var pedido = mapper.Map<Pedido>(pedidoCreacionDTO); 
-            pedido.Fecha = DateTime.Now; 
 
-            context.Add(pedido); 
-            await context.SaveChangesAsync(); 
+            var pedido = mapper.Map<Pedido>(pedidoCreacionDTO);
+            pedido.Fecha = pedidoCreacionDTO.Fecha ?? DateTime.UtcNow;
 
-            var pedidoDTO = mapper.Map<PedidoDTO>(pedido); 
+            context.Add(pedido);
+            await context.SaveChangesAsync();
+            await context.Entry(pedido).Reference(p => p.Proveedor).LoadAsync();
+
+            var pedidoDTO = mapper.Map<PedidoDTO>(pedido);
             return CreatedAtRoute("ObtenerPedido", new { id = pedido.Id }, pedidoDTO);
-            
         }
 
         [HttpPut("{id:int}")]
-        public async Task<ActionResult<PedidoCreacionDTO>> Put (int id, PedidoCreacionDTO pediocreacionDTO)
+        public async Task<ActionResult> Put(int id, PedidoCreacionDTO pedidoCreacionDTO)
         {
-            var existe = await context.Pedidos
-                .AnyAsync(e => e.Id == id && e.Proveedor.Activo); 
+            var pedido = await context.Pedidos
+                .FirstOrDefaultAsync(p => p.Id == id && p.Proveedor.Activo);
 
-            if (!existe)
+            if (pedido is null)
             {
-                return NotFound(); 
+                return NotFound();
             }
 
-            var pedido = mapper.Map<PedidoDTO>(pediocreacionDTO);
-            pedido.Id = id; 
-            context.Update(pedido); 
-            await context.SaveChangesAsync(); 
+            var existeProveedor = await context.Proveedores
+                .AnyAsync(p => p.Id == pedidoCreacionDTO.ProveedorId && p.Activo);
 
-            return NoContent(); 
+            if (!existeProveedor)
+            {
+                return BadRequest("El proveedor especificado no existe.");
+            }
+
+            mapper.Map(pedidoCreacionDTO, pedido);
+            if (pedidoCreacionDTO.Fecha.HasValue)
+            {
+                pedido.Fecha = pedidoCreacionDTO.Fecha.Value;
+            }
+
+            await context.SaveChangesAsync();
+
+            return NoContent();
         }
 
         [HttpDelete("{id:int}")]
-        public async Task<ActionResult<PedidoCreacionDTO>> Delete (int id)
+        public async Task<ActionResult> Delete(int id)
         {
-            var registroEliminado = await context.Pedidos 
+            var registrosEliminados = await context.Pedidos
                 .Where(p => p.Id == id)
-                .ExecuteDeleteAsync(); 
+                .ExecuteDeleteAsync();
 
-            if (registroEliminado == 0)
+            if (registrosEliminados == 0)
             {
-                return NotFound(); 
+                return NotFound();
             }
-            return NoContent(); 
+
+            return NoContent();
         }
     }
 }

@@ -1,11 +1,46 @@
 @StockControl.API_HostAddress = http://localhost:5164
 
-GET {{StockControl.API_HostAddress}}/openapi/v1.json
+### Proveedores
+GET {{StockControl.API_HostAddress}}/api/proveedores
 Accept: application/json
 
 ###
+POST {{StockControl.API_HostAddress}}/api/proveedores
+Content-Type: application/json
 
-GET {{StockControl.API_HostAddress}}/weatherforecast/
+{
+  "razonSocial": "Proveedor de ejemplo",
+  "telefono": "5491112345678",
+  "esContraBoleta": false
+}
+
+### Productos
+GET {{StockControl.API_HostAddress}}/api/productos
 Accept: application/json
+
+###
+GET {{StockControl.API_HostAddress}}/api/productos/bajo-stock
+Accept: application/json
+
+###
+PATCH {{StockControl.API_HostAddress}}/api/productos/1/stock
+Content-Type: application/json
+
+{
+  "delta": -1
+}
+
+### Pedidos
+GET {{StockControl.API_HostAddress}}/api/pedidos
+Accept: application/json
+
+###
+POST {{StockControl.API_HostAddress}}/api/pedidos
+Content-Type: application/json
+
+{
+  "proveedorId": 1,
+  "montoTotal": 15000.50
+}
 
 ###
