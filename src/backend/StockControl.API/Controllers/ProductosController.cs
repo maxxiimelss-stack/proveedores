@@ -117,6 +117,17 @@ namespace StockControl.API.Controllers
             return NoContent();
         }
 
+        [HttpGet("bajo-stock")]
+        public async Task<IEnumerable<ProductoDTO>> GetBajoStock()
+        {
+            var productos = await context.Productos
+                .Include(p => p.Proveedor)
+                .Where(p => p.Proveedor.Activo && p.StockActual <= p.StockMinimo)
+                .ToListAsync();
+
+            return mapper.Map<IEnumerable<ProductoDTO>>(productos);
+        }
+
         
     }
 }
