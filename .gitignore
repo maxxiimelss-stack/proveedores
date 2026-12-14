@@ -3,8 +3,13 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
-# dotenv files
+# dotenv files (se versiona solo el .env.example documentado)
 .env
+.env.*
+!.env.example
+
+# Configuración local y personal de Claude Code
+.claude/settings.local.json
 
 # User-specific files
 *.rsuser
