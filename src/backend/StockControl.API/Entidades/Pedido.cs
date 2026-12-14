@@ -10,7 +10,7 @@ namespace StockControl.API.Entidades
     public class Pedido
     {
         public int Id { get; set; }
-        public DateTime Fecha { get; set; } = DateTime.Now; 
+        public DateTime Fecha { get; set; } = DateTime.UtcNow;
 
         [Precision(18,2)]
         public decimal MontoTotal { get; set; }

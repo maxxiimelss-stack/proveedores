@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace StockControl.API.DTOs
 {
@@ -13,6 +9,8 @@ namespace StockControl.API.DTOs
 
         [Required]
         public int ProveedorId { get; set; }
-        
+
+        // Opcional: si no viene, en el alta se usa DateTime.UtcNow y en la edición se conserva la fecha actual.
+        public DateTime? Fecha { get; set; }
     }
 }

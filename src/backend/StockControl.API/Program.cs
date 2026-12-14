@@ -14,13 +14,13 @@ builder.Services.AddDbContext<ApplicationDbContext>(opciones =>
 builder.Services.AddAutoMapper(_ => { }, typeof(Program).Assembly);
 builder.Services.AddCors(opciones =>
 {
-    opciones.AddPolicy("Permitir Frontend", politica =>
+    opciones.AddPolicy("PermitirFrontend", politica =>
     {
         politica.AllowAnyOrigin()
                 .AllowAnyMethod()
-                .AllowAnyHeader(); 
-        }); 
+                .AllowAnyHeader();
     });
+});
 var app = builder.Build();
 
 

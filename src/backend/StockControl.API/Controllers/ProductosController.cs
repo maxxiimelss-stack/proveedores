@@ -64,8 +64,9 @@ namespace StockControl.API.Controllers
                 return BadRequest("El proveedor especificado no existe.");
             }
             var producto = mapper.Map<Producto>(productoCreacionDTO); 
-            context.Add(producto); 
-            await context.SaveChangesAsync(); 
+            context.Add(producto);
+            await context.SaveChangesAsync();
+            await context.Entry(producto).Reference(p => p.Proveedor).LoadAsync();
 
             var productoDTO = mapper.Map<ProductoDTO>(producto); 
             return CreatedAtRoute("ObtenerProducto", new { id = producto.Id }, productoDTO);
@@ -105,13 +106,20 @@ namespace StockControl.API.Controllers
         [HttpPatch("{id:int}/stock")]
         public async Task<ActionResult> ActualizarStock(int id, ActualizarStockDTO dto)
         {
+            // La condición StockActual + Delta >= 0 va en el WHERE para que la validación sea atómica.
             var registrosActualizados = await context.Productos
-                .Where(p => p.Id == id && p.Proveedor.Activo)
-                .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockActual, dto.StockActual));
+                .Where(p => p.Id == id && p.Proveedor.Activo && p.StockActual + dto.Delta >= 0)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockActual, p => p.StockActual + dto.Delta));
 
             if (registrosActualizados == 0)
             {
-                return NotFound();
+                var existe = await context.Productos.AnyAsync(p => p.Id == id && p.Proveedor.Activo);
+                if (!existe)
+                {
+                    return NotFound();
+                }
+
+                return BadRequest("El stock no puede quedar negativo.");
             }
 
             return NoContent();
