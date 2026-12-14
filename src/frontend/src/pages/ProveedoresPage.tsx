@@ -1,0 +1,114 @@
+// Pantalla de Proveedores: listado con métricas del mes, WhatsApp directo y ABM (baja lógica).
+import { Plus, Truck } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ProveedorCard } from '../components/proveedores/ProveedorCard'
+import { ProveedorForm } from '../components/proveedores/ProveedorForm'
+import { Boton } from '../components/ui/Boton'
+import { ConfirmarDialog } from '../components/ui/ConfirmarDialog'
+import { EncabezadoPagina } from '../components/ui/EncabezadoPagina'
+import { EstadoCargando, EstadoError, EstadoVacio } from '../components/ui/Estados'
+import { Modal } from '../components/ui/Modal'
+import { useApi } from '../hooks/useApi'
+import { useToast } from '../hooks/useToast'
+import { proveedoresService } from '../services'
+import type { Proveedor, ProveedorCreacion } from '../types'
+import { formatearMesAnio } from '../utils/formato'
+import { compararTexto } from '../utils/texto'
+
+type EstadoFormulario = { proveedor?: Proveedor } | null
+
+export function ProveedoresPage() {
+  const toast = useToast()
+  const proveedores = useApi(proveedoresService.getAll)
+  const [formulario, setFormulario] = useState<EstadoFormulario>(null)
+  const [aDarDeBaja, setADarDeBaja] = useState<Proveedor | null>(null)
+
+  const ordenados = useMemo(
+    () => [...(proveedores.data ?? [])].sort((a, b) => compararTexto(a.razonSocial, b.razonSocial)),
+    [proveedores.data],
+  )
+
+  async function guardar(datos: ProveedorCreacion) {
+    const editando = formulario?.proveedor
+    if (editando) {
+      await proveedoresService.update(editando.id, datos)
+      toast.exito(`"${datos.razonSocial}" se actualizó.`)
+    } else {
+      await proveedoresService.create(datos)
+      toast.exito(`"${datos.razonSocial}" se creó.`)
+    }
+    setFormulario(null)
+    proveedores.recargar()
+  }
+
+  async function darDeBaja() {
+    if (!aDarDeBaja) return
+    await proveedoresService.remove(aDarDeBaja.id)
+    toast.exito(`"${aDarDeBaja.razonSocial}" se dio de baja.`)
+    setADarDeBaja(null)
+    proveedores.recargar()
+  }
+
+  let contenido
+  if (proveedores.error && !proveedores.data) {
+    contenido = <EstadoError mensaje={proveedores.error} onReintentar={proveedores.recargar} />
+  } else if (!proveedores.data) {
+    contenido = <EstadoCargando texto="Cargando proveedores..." />
+  } else if (ordenados.length === 0) {
+    contenido = (
+      <EstadoVacio
+        icono={Truck}
+        titulo="Todavía no hay proveedores"
+        descripcion="Cargá tus proveedores para asignarles productos y registrar pedidos."
+        accion={<Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>}
+      />
+    )
+  } else {
+    contenido = (
+      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {ordenados.map((proveedor) => (
+          <ProveedorCard
+            key={proveedor.id}
+            proveedor={proveedor}
+            onEditar={() => setFormulario({ proveedor })}
+            onEliminar={() => setADarDeBaja(proveedor)}
+          />
+        ))}
+      </ul>
+    )
+  }
+
+  return (
+    <>
+      <EncabezadoPagina
+        titulo="Proveedores"
+        subtitulo={`Métricas de ${formatearMesAnio()}`}
+        acciones={<Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>}
+      />
+
+      {contenido}
+
+      <Modal
+        abierto={formulario !== null}
+        titulo={formulario?.proveedor ? 'Editar proveedor' : 'Nuevo proveedor'}
+        onCerrar={() => setFormulario(null)}
+      >
+        <ProveedorForm inicial={formulario?.proveedor} onGuardar={guardar} onCancelar={() => setFormulario(null)} />
+      </Modal>
+
+      <ConfirmarDialog
+        abierto={aDarDeBaja !== null}
+        titulo="Dar de baja proveedor"
+        mensaje={
+          <>
+            ¿Dar de baja a <strong className="font-medium text-zinc-100">{aDarDeBaja?.razonSocial}</strong>? Sus productos y pedidos
+            dejan de aparecer en la app, pero no se borran de la base de datos.
+          </>
+        }
+        textoConfirmar="Dar de baja"
+        onConfirmar={darDeBaja}
+        onCerrar={() => setADarDeBaja(null)}
+      />
+    </>
+  )
+}

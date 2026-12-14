@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/*
+ * Tema: modo oscuro carbón (zinc) con acento naranja.
+ * - "marca" es el acento: cambiándolo acá se actualiza toda la app (bg-marca-500, text-marca-400, etc.).
+ * - El naranja se usa solo en acciones primarias, ítem activo, focos y badges clave.
+ */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-marca-300: var(--color-orange-300);
+  --color-marca-400: var(--color-orange-400);
+  --color-marca-500: var(--color-orange-500);
+  --color-marca-600: var(--color-orange-600);
+}
+
+@layer base {
+  :root {
+    /* Hace que el navegador dibuje en oscuro lo nativo: scrollbars, <select>, calendario del datetime-local. */
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-zinc-950 font-sans text-zinc-100 antialiased;
+    /* Inter: "cv11" = una "a" de un solo piso, más limpia; "ss01" = dígitos abiertos. */
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  ::selection {
+    @apply bg-marca-500/30 text-white;
+  }
+}
