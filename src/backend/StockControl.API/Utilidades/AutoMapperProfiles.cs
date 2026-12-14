@@ -21,7 +21,12 @@ namespace StockControl.API.Utilidades
             CreateMap<ProductoCreacionDTO, Producto>(); 
             CreateMap<Producto, ProductoDTO>()
                 .ForMember(dto => dto.NombreProveedor,
-                    opciones => opciones.MapFrom(entidad => entidad.Proveedor.RazonSocial)); 
+                    opciones => opciones.MapFrom(entidad => entidad.Proveedor.RazonSocial));
+
+            CreateMap<PedidoCreacionDTO, Pedido>(); 
+            CreateMap<Pedido, PedidoDTO>()
+                .ForMember(dto => dto.NombreProveedor,
+                    opciones => opciones.MapFrom(entidad => entidad.Proveedor.RazonSocial));  
         }
         
     }
