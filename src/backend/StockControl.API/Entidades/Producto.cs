@@ -18,6 +18,6 @@ namespace StockControl.API.Entidades
         public int StockMinimo { get; set; }
 
         public int ProveedorId { get; set; }
-        public Proveedor? Proveedor {get; set; }
+        public Proveedor Proveedor {get; set; } = null!; 
     }
 }

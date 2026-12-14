@@ -18,7 +18,10 @@ namespace StockControl.API.Utilidades
                     config => config.MapFrom(proveedor => $"{proveedor.RazonSocial}")); 
             CreateMap<ProveedorCreacionDTO,Proveedor>(); 
 
-            
+            CreateMap<ProductoCreacionDTO, Producto>(); 
+            CreateMap<Producto, ProductoDTO>()
+                .ForMember(dto => dto.NombreProveedor,
+                    opciones => opciones.MapFrom(entidad => entidad.Proveedor.RazonSocial)); 
         }
         
     }
