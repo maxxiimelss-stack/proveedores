@@ -2,3 +2,4 @@
 export * from './producto'
 export * from './proveedor'
 export * from './pedido'
+export * from './auth'

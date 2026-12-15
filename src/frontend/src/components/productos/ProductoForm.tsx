@@ -28,11 +28,19 @@ function validarEntero(valor: string, etiqueta: string): string | undefined {
   return undefined
 }
 
+/** Costo con hasta 2 decimales (la columna es decimal(18,2)). Acepta coma o punto. */
+const COSTO_REGEX = /^\d+(\.\d{1,2})?$/
+
+function normalizarDecimal(valor: string): string {
+  return valor.trim().replace(',', '.')
+}
+
 export function ProductoForm({ inicial, proveedores, onGuardar, onCancelar }: ProductoFormProps) {
   // En los formularios guardamos todo como string (lo que tiene el input) y convertimos al enviar.
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
   const [stockActual, setStockActual] = useState(String(inicial?.stockActual ?? 0))
   const [stockMinimo, setStockMinimo] = useState(String(inicial?.stockMinimo ?? 0))
+  const [precioCosto, setPrecioCosto] = useState(inicial?.precioCosto ? String(inicial.precioCosto) : '')
   const [proveedorId, setProveedorId] = useState(
     String(inicial?.proveedorId ?? (proveedores.length === 1 ? proveedores[0].id : '')),
   )
@@ -47,6 +55,9 @@ export function ProductoForm({ inicial, proveedores, onGuardar, onCancelar }: Pr
     else if (nombre.trim().length > PRODUCTO_NOMBRE_MAX) e.nombre = `Máximo ${PRODUCTO_NOMBRE_MAX} caracteres.`
     e.stockActual = validarEntero(stockActual, 'stock actual')
     e.stockMinimo = validarEntero(stockMinimo, 'stock mínimo')
+    // Vacío = 0 (sin costo cargado). Si se carga, número >= 0 con hasta 2 decimales.
+    if (precioCosto.trim() && !COSTO_REGEX.test(normalizarDecimal(precioCosto)))
+      e.precioCosto = 'Ingresá un número mayor o igual a 0 con hasta 2 decimales.'
     if (!proveedorId) e.proveedorID = 'Elegí un proveedor.'
     return Object.fromEntries(Object.entries(e).filter(([, v]) => v)) as Errores
   }
@@ -66,6 +77,7 @@ export function ProductoForm({ inicial, proveedores, onGuardar, onCancelar }: Pr
         nombre: nombre.trim(),
         stockActual: Number(stockActual),
         stockMinimo: Number(stockMinimo),
+        precioCosto: precioCosto.trim() ? Number(normalizarDecimal(precioCosto)) : 0,
         proveedorID: Number(proveedorId),
       })
     } catch (error) {
@@ -116,6 +128,23 @@ export function ProductoForm({ inicial, proveedores, onGuardar, onCancelar }: Pr
           />
         </Campo>
       </div>
+
+      <Campo
+        etiqueta="Precio de costo (ARS)"
+        htmlFor="producto-costo"
+        error={errores.precioCosto}
+        ayuda="Costo unitario actual. Cambiarlo no modifica pedidos ya registrados."
+      >
+        <input
+          {...propsAccesibles('producto-costo', errores.precioCosto, true)}
+          className={CLASE_INPUT}
+          type="text"
+          inputMode="decimal"
+          value={precioCosto}
+          onChange={(e) => setPrecioCosto(e.target.value)}
+          placeholder="Ej: 4500.50"
+        />
+      </Campo>
 
       <Campo etiqueta="Proveedor" htmlFor="producto-proveedor" error={errores.proveedorID}>
         <select

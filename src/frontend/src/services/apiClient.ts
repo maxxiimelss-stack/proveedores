@@ -1,6 +1,8 @@
 // Cliente HTTP base: el único lugar que habla con `fetch`.
 // Los servicios de cada recurso (productos, proveedores, pedidos) se apoyan en esto,
 // así la URL base, los headers, el timeout y la traducción de errores viven en un solo lugar.
+// También es el único que agrega el JWT (Authorization: Bearer) y reacciona a un 401.
+import { cerrarSesion, obtenerToken } from './sesion'
 
 const TIMEOUT_MS = 15_000
 
@@ -43,6 +45,8 @@ async function request<T>(metodo: MetodoHttp, ruta: string, body?: unknown): Pro
     throw new ApiError('Falta configurar VITE_API_URL (ver .env.example).', 0)
   }
 
+  const token = obtenerToken()
+
   let respuesta: Response
   try {
     respuesta = await fetch(`${API_URL}${ruta}`, {
@@ -50,6 +54,7 @@ async function request<T>(metodo: MetodoHttp, ruta: string, body?: unknown): Pro
       headers: {
         Accept: 'application/json',
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(token && { Authorization: `Bearer ${token}` }),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -60,6 +65,13 @@ async function request<T>(metodo: MetodoHttp, ruta: string, body?: unknown): Pro
       throw new ApiError('La API tardó demasiado en responder. Probá de nuevo.', 0)
     }
     throw new ApiError('No se pudo conectar con la API. ¿Está levantado el backend?', 0)
+  }
+
+  // 401 con token = el token venció o es inválido: se borra la sesión y RutaProtegida manda al login.
+  // (Un 401 SIN token es el login con credenciales incorrectas: ahí solo se muestra el mensaje.)
+  if (respuesta.status === 401 && token) {
+    cerrarSesion()
+    throw new ApiError('Tu sesión expiró. Ingresá de nuevo.', 401)
   }
 
   if (!respuesta.ok) {
@@ -117,6 +129,9 @@ async function construirError(respuesta: Response): Promise<ApiError> {
 
 function mensajePorStatus(status: number): string {
   if (status === 400) return 'Los datos enviados no son válidos.'
+  if (status === 401) return 'Usuario o contraseña incorrectos.'
+  if (status === 403) return 'No tenés permisos para hacer esto.'
+  if (status === 429) return 'Demasiados intentos. Esperá un minuto y probá de nuevo.'
   if (status === 404) return 'No se encontró el registro (puede que ya haya sido eliminado).'
   if (status >= 500) return 'Error interno del servidor. Probá de nuevo en unos minutos.'
   return `La API respondió con un error (${status}).`

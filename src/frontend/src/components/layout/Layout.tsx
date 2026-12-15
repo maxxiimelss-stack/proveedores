@@ -2,9 +2,17 @@
 // - Celu (por defecto): encabezado arriba y barra de pestañas fija abajo, al alcance del pulgar.
 // - PC (desde `md:` = 768px): barra lateral fija a la izquierda y contenido a la derecha.
 // <Outlet /> es donde React Router dibuja la página actual (como @RenderBody() en un _Layout.cshtml).
-import { Boxes } from 'lucide-react'
+import { Boxes, LogOut, UserRound } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
+import { useSesion } from '../../hooks/useSesion'
+import { cerrarSesion } from '../../services'
+import { Boton } from '../ui/Boton'
 import { ITEMS_NAVEGACION } from './navegacion'
+
+/** Al cerrar sesión, RutaProtegida detecta que no hay sesión y redirige al login. */
+function BotonSalir() {
+  return <Boton variante="fantasma" icono={LogOut} aria-label="Cerrar sesión" title="Cerrar sesión" onClick={cerrarSesion} />
+}
 
 function Logo() {
   return (
@@ -18,6 +26,8 @@ function Logo() {
 }
 
 export function Layout() {
+  const sesion = useSesion()
+
   return (
     <div className="min-h-dvh md:flex">
       {/* Barra lateral: solo PC */}
@@ -50,12 +60,25 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+
+        {/* Usuario logueado + salir, al pie de la barra lateral */}
+        <div className="mt-auto flex items-center gap-2.5 border-t border-zinc-800/80 px-3 py-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-800 text-zinc-400">
+            <UserRound className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-zinc-200">{sesion?.username}</p>
+            <p className="text-[11px] text-zinc-500">{sesion?.rol}</p>
+          </div>
+          <BotonSalir />
+        </div>
       </aside>
 
       <div className="min-w-0 flex-1">
         {/* Encabezado: solo celu */}
-        <header className="sticky top-0 z-10 flex h-14 items-center border-b border-zinc-800/80 bg-zinc-950/80 px-4 backdrop-blur-md md:hidden">
+        <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-zinc-800/80 bg-zinc-950/80 px-4 backdrop-blur-md md:hidden">
           <Logo />
+          <BotonSalir />
         </header>
 
         {/* max-w-6xl centrado: en pantallas grandes el contenido no se estira ni queda pegado a un costado.

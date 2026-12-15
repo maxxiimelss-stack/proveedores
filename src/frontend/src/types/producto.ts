@@ -7,6 +7,8 @@ export interface Producto {
   nombre: string
   stockActual: number
   stockMinimo: number
+  /** Costo unitario actual (decimal(18,2)). 0 = sin costo cargado. */
+  precioCosto: number
   proveedorId: number
   nombreProveedor: string
   telefonoProveedor: string
@@ -23,6 +25,8 @@ export interface ProductoCreacion {
   nombre: string
   stockActual: number
   stockMinimo: number
+  /** Mayor o igual a 0, hasta 2 decimales. */
+  precioCosto: number
   /** Requerido: id de un proveedor activo (si no, la API responde 400). */
   proveedorID: number
 }

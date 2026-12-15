@@ -1,5 +1,6 @@
 import { MessageCircle, Minus, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Producto } from '../../types'
+import { formatearMoneda } from '../../utils/formato'
 import { crearLinkWhatsApp, crearMensajePedido } from '../../utils/whatsapp'
 import { Boton } from '../ui/Boton'
 import { clasesBoton } from '../ui/estilos'
@@ -26,6 +27,16 @@ export function ProductoCard({ producto, actualizandoStock, onCambiarStock, onEd
         <div className="min-w-0">
           <p className="font-medium text-zinc-100">{producto.nombre}</p>
           <p className="mt-0.5 truncate text-[13px] text-zinc-500">{producto.nombreProveedor}</p>
+          <p className="mt-1 text-[13px] tabular-nums">
+            {producto.precioCosto > 0 ? (
+              <>
+                <span className="text-zinc-500">Costo </span>
+                <span className="font-medium text-marca-400">{formatearMoneda(producto.precioCosto)}</span>
+              </>
+            ) : (
+              <span className="text-zinc-600">Sin costo cargado</span>
+            )}
+          </p>
         </div>
         <BadgeStock producto={producto} />
       </div>
