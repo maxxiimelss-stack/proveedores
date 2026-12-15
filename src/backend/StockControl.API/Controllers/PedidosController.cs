@@ -1,4 +1,5 @@
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StockControl.API.Datos;
@@ -8,6 +9,7 @@ using StockControl.API.Entidades;
 namespace StockControl.API.Controllers
 {
     [ApiController]
+    [Authorize]
     [Route("api/pedidos")]
     public class PedidosController : ControllerBase
     {

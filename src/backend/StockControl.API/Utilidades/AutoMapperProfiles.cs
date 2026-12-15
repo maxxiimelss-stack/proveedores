@@ -34,6 +34,9 @@ namespace StockControl.API.Utilidades
             CreateMap<Pedido, PedidoDTO>()
                 .ForMember(dto => dto.NombreProveedor,
                     opciones => opciones.MapFrom(entidad => entidad.Proveedor.RazonSocial));
+
+            // Solo salida: el alta de usuarios se arma a mano en AuthController para hashear la contraseña.
+            CreateMap<Usuario, UsuarioDTO>();
         }
     }
 }

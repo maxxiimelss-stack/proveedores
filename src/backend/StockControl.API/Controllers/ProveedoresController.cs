@@ -1,4 +1,5 @@
 using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StockControl.API.Datos;
@@ -9,6 +10,7 @@ namespace StockControl.API.Controllers
 {
 
     [ApiController]
+    [Authorize]
     [Route("api/proveedores")]
     public class ProveedoresController : ControllerBase
     {

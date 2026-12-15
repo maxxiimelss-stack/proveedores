@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 
 namespace StockControl.API.Entidades
 {
@@ -16,6 +17,11 @@ namespace StockControl.API.Entidades
 
         public int StockActual { get; set; }
         public int StockMinimo { get; set; }
+
+        // Costo unitario ACTUAL. Los registros históricos (Pedido y, en la Fase 3, Factura)
+        // guardan su propio monto copiado en ese momento: cambiar este valor no altera el pasado.
+        [Precision(18, 2)]
+        public decimal PrecioCosto { get; set; }
 
         public int ProveedorId { get; set; }
         public Proveedor Proveedor {get; set; } = null!; 

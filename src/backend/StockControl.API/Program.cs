@@ -1,30 +1,95 @@
+using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using StockControl.API.Datos;
+using StockControl.API.Utilidades;
 
 var builder = WebApplication.CreateBuilder(args);
 
 
 
-builder.Services.AddControllers().AddJsonOptions(opciones => 
-opciones.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles); 
+builder.Services.AddControllers().AddJsonOptions(opciones =>
+opciones.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
 
-builder.Services.AddDbContext<ApplicationDbContext>(opciones => 
-    opciones.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))); 
+builder.Services.AddDbContext<ApplicationDbContext>(opciones =>
+    opciones.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddAutoMapper(_ => { }, typeof(Program).Assembly);
 builder.Services.AddCors(opciones =>
 {
     opciones.AddPolicy("PermitirFrontend", politica =>
     {
-        politica.AllowAnyOrigin()
+        politica.WithOrigins("http://localhost:5173" , "https://proveedores-three.vercel.app")
                 .AllowAnyMethod()
                 .AllowAnyHeader();
     });
 });
+
+// ---------- Autenticación JWT ----------
+var opcionesJwt = builder.Configuration.GetSection(OpcionesJwt.Seccion).Get<OpcionesJwt>() ?? new OpcionesJwt();
+// EF.IsDesignTime: `dotnet ef migrations ...` también ejecuta este archivo; ahí no hace falta la clave.
+if (!EF.IsDesignTime && Encoding.UTF8.GetByteCount(opcionesJwt.Clave) < 32)
+{
+    // Falla al arrancar (y no en el primer login) si falta la clave o es demasiado corta para HS256.
+    throw new InvalidOperationException(
+        "Falta configurar Jwt:Clave (mínimo 32 caracteres). En producción usá la variable de entorno Jwt__Clave.");
+}
+builder.Services.Configure<OpcionesJwt>(builder.Configuration.GetSection(OpcionesJwt.Seccion));
+builder.Services.AddSingleton<ServicioTokens>();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(opciones =>
+    {
+        // Sin esto, ASP.NET renombra "role" → "http://schemas.microsoft.com/.../role".
+        opciones.MapInboundClaims = false;
+        opciones.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = opcionesJwt.Emisor,
+            ValidateAudience = true,
+            ValidAudience = opcionesJwt.Audiencia,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(opcionesJwt.Clave)),
+            NameClaimType = ServicioTokens.ClaimNombre,
+            RoleClaimType = ServicioTokens.ClaimRol,
+        };
+    });
+
+builder.Services.AddAuthorization(opciones =>
+{
+    // Red de seguridad: cualquier endpoint SIN [Authorize]/[AllowAnonymous] explícito exige login.
+    // Así un controller nuevo (ej. Cuenta Corriente en la Fase 3) nace protegido aunque te olvides el atributo.
+    opciones.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
+
+builder.Services.AddRateLimiter(opciones =>
+{
+    opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    opciones.OnRejected = (contexto, token) =>
+        new ValueTask(contexto.HttpContext.Response.WriteAsync(
+            "Demasiados intentos de ingreso. Esperá un minuto y probá de nuevo.", token));
+
+    opciones.AddPolicy(PoliticasRateLimit.Login, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            http.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
 var app = builder.Build();
 
 
-app.UseCors("PermitirFrontend"); 
+app.UseCors("PermitirFrontend");
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
+
+await SembradorAdmin.EjecutarAsync(app.Services);
 
 app.Run();
