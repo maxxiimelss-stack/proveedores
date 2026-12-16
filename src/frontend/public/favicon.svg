@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#f97316"/><path fill="none" stroke="#09090b" stroke-width="2.25" stroke-linejoin="round" d="M16 7l8 4.5v9L16 25l-8-4.5v-9z M8 11.5l8 4.5 8-4.5 M16 16v9"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Isotipo monocromo (mismo cubo que el logo de la app). La media query adentro del SVG sigue
+       al tema del navegador: cuadro carbón en pestañas claras, cuadro blanco hueso en pestañas oscuras. -->
+  <style>
+    .fondo { fill: #09090b; }
+    .trazo { stroke: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      .fondo { fill: #fafafa; }
+      .trazo { stroke: #09090b; }
+    }
+  </style>
+  <rect class="fondo" width="32" height="32" rx="8" />
+  <path
+    class="trazo"
+    fill="none"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M16 7l8 4.5v9L16 25l-8-4.5v-9z M8 11.5l8 4.5 8-4.5 M16 16v9"
+  />
+</svg>
