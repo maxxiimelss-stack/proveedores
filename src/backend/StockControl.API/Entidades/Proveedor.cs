@@ -21,8 +21,13 @@ namespace StockControl.API.Entidades
         public bool Activo { get; set; } = true; 
 
         public List<Producto> Productos {get ;set;} = []; 
-        public List <Pedido> Pedidos {get;set;} = []; 
-        
+        public List <Pedido> Pedidos {get;set;} = [];
+
+        // Cuenta corriente (Fase 3). El saldo NO se guarda en ninguna columna:
+        // se calcula siempre a partir de estas dos listas (ver CalculadoraCuentaCorriente).
+        public List<Factura> Facturas { get; set; } = [];
+        public List<Pago> Pagos { get; set; } = [];
+
         
 
     }

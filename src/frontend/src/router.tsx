@@ -4,6 +4,7 @@
 import { createBrowserRouter } from 'react-router'
 import { RutaProtegida } from './components/auth/RutaProtegida'
 import { Layout } from './components/layout/Layout'
+import { CuentaCorrientePage } from './pages/CuentaCorrientePage'
 import { InicioPage } from './pages/InicioPage'
 import { LoginPage } from './pages/LoginPage'
 import { NoEncontradoPage } from './pages/NoEncontradoPage'
@@ -25,6 +26,8 @@ export const router = createBrowserRouter([
           { index: true, element: <InicioPage /> },
           { path: 'productos', element: <ProductosPage /> },
           { path: 'proveedores', element: <ProveedoresPage /> },
+          // Ruta con parámetro, como [HttpGet("{id:int}")]: el id se lee con useParams() en la página.
+          { path: 'proveedores/:id/cuenta-corriente', element: <CuentaCorrientePage /> },
           { path: 'pedidos', element: <PedidosPage /> },
           { path: '*', element: <NoEncontradoPage /> },
         ],

@@ -1,4 +1,5 @@
-import { MessageCircle, Pencil, Phone, Receipt, Trash2 } from 'lucide-react'
+import { MessageCircle, Pencil, Phone, Receipt, Trash2, Wallet } from 'lucide-react'
+import { Link } from 'react-router'
 import type { Proveedor } from '../../types'
 import { formatearMoneda } from '../../utils/formato'
 import { crearLinkWhatsApp } from '../../utils/whatsapp'
@@ -40,6 +41,12 @@ export function ProveedorCard({ proveedor, onEditar, onEliminar }: ProveedorCard
           <dd className="mt-0.5 truncate text-lg font-semibold tracking-tight text-zinc-50 tabular-nums">{formatearMoneda(proveedor.montoMes)}</dd>
         </div>
       </dl>
+
+      {/* Fila propia (y no junto a WhatsApp) para que en el celu no se apriete la fila de acciones. */}
+      <Link to={`/proveedores/${proveedor.id}/cuenta-corriente`} className={`${clasesBoton('secundario')} w-full`}>
+        <Wallet className="size-4" aria-hidden />
+        Ver cuenta corriente
+      </Link>
 
       <div className="flex items-center gap-1">
         <a

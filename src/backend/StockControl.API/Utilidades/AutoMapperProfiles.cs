@@ -35,8 +35,28 @@ namespace StockControl.API.Utilidades
                 .ForMember(dto => dto.NombreProveedor,
                     opciones => opciones.MapFrom(entidad => entidad.Proveedor.RazonSocial));
 
+            // ---------- Cuenta corriente (Fase 3) ----------
+            // Fecha se asigna en el controller (UtcNow si no viene), igual que en Pedido.
+            // Los textos opcionales se guardan recortados, y "" / "   " se guardan como NULL.
+            CreateMap<FacturaCreacionDTO, Factura>()
+                .ForMember(entidad => entidad.Fecha, opciones => opciones.Ignore())
+                .ForMember(entidad => entidad.Descripcion, opciones => opciones.MapFrom(dto => TextoOpcional(dto.Descripcion)))
+                .ForMember(entidad => entidad.NumeroComprobante, opciones => opciones.MapFrom(dto => TextoOpcional(dto.NumeroComprobante)));
+            CreateMap<Factura, FacturaDTO>();
+
+            CreateMap<PagoCreacionDTO, Pago>()
+                .ForMember(entidad => entidad.Fecha, opciones => opciones.Ignore())
+                .ForMember(entidad => entidad.Observacion, opciones => opciones.MapFrom(dto => TextoOpcional(dto.Observacion)))
+                .ForMember(entidad => entidad.MetodoPago, opciones => opciones.MapFrom(dto => TextoOpcional(dto.MetodoPago)));
+            CreateMap<Pago, PagoDTO>();
+            // El historial (CuentaCorrienteDTO) NO se arma con AutoMapper: tiene lógica de negocio
+            // (orden, saldo acumulado) y vive en CalculadoraCuentaCorriente para poder testearla.
+
             // Solo salida: el alta de usuarios se arma a mano en AuthController para hashear la contraseña.
             CreateMap<Usuario, UsuarioDTO>();
         }
+
+        private static string? TextoOpcional(string? texto) =>
+            string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
     }
 }

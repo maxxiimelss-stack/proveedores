@@ -21,5 +21,7 @@ namespace StockControl.API.Datos
         public DbSet <Producto> Productos {get;set;}
         public DbSet <Proveedor> Proveedores {get;set;}
         public DbSet<Usuario> Usuarios { get; set; }
+        public DbSet<Factura> Facturas { get; set; }
+        public DbSet<Pago> Pagos { get; set; }
     }
 }

@@ -44,3 +44,32 @@ Content-Type: application/json
 }
 
 ###
+
+### Cuenta corriente (Fase 3) — requieren token: agregá "Authorization: Bearer {{token}}" con el de /api/auth/login
+GET {{StockControl.API_HostAddress}}/api/proveedores/1/cuenta-corriente
+Accept: application/json
+
+###
+POST {{StockControl.API_HostAddress}}/api/proveedores/1/cuenta-corriente/facturas
+Content-Type: application/json
+
+{
+  "monto": 50000,
+  "descripcion": "Mercadería semana 50",
+  "numeroComprobante": "A-0001-00012345"
+}
+
+###
+POST {{StockControl.API_HostAddress}}/api/proveedores/1/cuenta-corriente/pagos
+Content-Type: application/json
+
+{
+  "monto": 20000,
+  "metodoPago": "Transferencia",
+  "observacion": "Pago parcial"
+}
+
+### Anular (baja lógica): la factura/pago queda en el historial pero no cuenta para el saldo
+DELETE {{StockControl.API_HostAddress}}/api/proveedores/1/cuenta-corriente/facturas/1
+
+###

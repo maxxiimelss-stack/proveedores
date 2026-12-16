@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215024054_AgregarUsuarios";
+    public override string LastMigrationId => "20261216010000_AgregarCuentaCorriente";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,84 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("StockControl.API.Entidades.Factura", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<bool>("Anulada")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Descripcion")
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaAnulacion")
+                    .HasColumnType("datetime2");
+
+                b.Property<decimal>("Monto")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<string>("NumeroComprobante")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<int>("ProveedorId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProveedorId");
+
+                b.ToTable("Facturas");
+            });
+
+        modelBuilder.Entity("StockControl.API.Entidades.Pago", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<bool>("Anulado")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaAnulacion")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("MetodoPago")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<decimal>("Monto")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<string>("Observacion")
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<int>("ProveedorId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProveedorId");
+
+                b.ToTable("Pagos");
+            });
 
         modelBuilder.Entity("StockControl.API.Entidades.Pedido", b =>
             {
@@ -145,6 +223,28 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Usuarios");
             });
 
+        modelBuilder.Entity("StockControl.API.Entidades.Factura", b =>
+            {
+                b.HasOne("StockControl.API.Entidades.Proveedor", "Proveedor")
+                    .WithMany("Facturas")
+                    .HasForeignKey("ProveedorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Proveedor");
+            });
+
+        modelBuilder.Entity("StockControl.API.Entidades.Pago", b =>
+            {
+                b.HasOne("StockControl.API.Entidades.Proveedor", "Proveedor")
+                    .WithMany("Pagos")
+                    .HasForeignKey("ProveedorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Proveedor");
+            });
+
         modelBuilder.Entity("StockControl.API.Entidades.Pedido", b =>
             {
                 b.HasOne("StockControl.API.Entidades.Proveedor", "Proveedor")
@@ -169,6 +269,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("StockControl.API.Entidades.Proveedor", b =>
             {
+                b.Navigation("Facturas");
+
+                b.Navigation("Pagos");
+
                 b.Navigation("Pedidos");
 
                 b.Navigation("Productos");

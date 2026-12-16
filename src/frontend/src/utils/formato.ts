@@ -34,3 +34,10 @@ const hora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digi
 export function formatearHora(fechaIso: string): string {
   return hora.format(new Date(fechaIso))
 }
+
+const fechaCorta = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+/** ISO → "14/12/2026" (en la zona horaria del navegador). */
+export function formatearFechaCorta(fechaIso: string): string {
+  return fechaCorta.format(new Date(fechaIso))
+}
