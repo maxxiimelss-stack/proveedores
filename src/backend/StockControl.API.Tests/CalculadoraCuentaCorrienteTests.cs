@@ -111,5 +111,51 @@ namespace StockControl.API.Tests
 
             Assert.Equal(500m, resultado.Movimientos[1].SaldoAcumulado);
         }
+
+        [Fact]
+        public void NotaCredito_RestaDelSaldo_PeroNoCuentaComoPago()
+        {
+            var proveedor = CrearProveedor();
+            proveedor.Facturas.Add(new Factura { Id = 1, Monto = 1000m, Fecha = Dia1 });
+            proveedor.Pagos.Add(new Pago { Id = 1, Monto = 300m, Fecha = Dia1.AddDays(1) });
+            proveedor.NotasCredito.Add(new NotaCredito { Id = 1, Monto = 150m, Fecha = Dia1.AddDays(2) });
+
+            var resultado = CalculadoraCuentaCorriente.Calcular(proveedor);
+
+            Assert.Equal(300m, resultado.TotalPagado);
+            Assert.Equal(150m, resultado.TotalNotasCredito);
+            Assert.Equal(550m, resultado.Saldo);
+            Assert.Equal(TiposMovimiento.NotaCredito, resultado.Movimientos[2].Tipo);
+            Assert.Equal(550m, resultado.Movimientos[2].SaldoAcumulado);
+        }
+
+        [Fact]
+        public void NotaCreditoAnulada_NoCuentaParaElSaldo()
+        {
+            var proveedor = CrearProveedor();
+            proveedor.Facturas.Add(new Factura { Id = 1, Monto = 1000m, Fecha = Dia1 });
+            proveedor.NotasCredito.Add(new NotaCredito { Id = 1, Monto = 400m, Fecha = Dia1, Anulada = true });
+
+            var resultado = CalculadoraCuentaCorriente.Calcular(proveedor);
+
+            Assert.Equal(0m, resultado.TotalNotasCredito);
+            Assert.Equal(1000m, resultado.Saldo);
+        }
+
+        [Fact]
+        public void MismaFecha_FacturaLuegoPagoLuegoNotaCredito()
+        {
+            var proveedor = CrearProveedor();
+            proveedor.NotasCredito.Add(new NotaCredito { Id = 1, Monto = 10m, Fecha = Dia1 });
+            proveedor.Pagos.Add(new Pago { Id = 1, Monto = 90m, Fecha = Dia1 });
+            proveedor.Facturas.Add(new Factura { Id = 1, Monto = 100m, Fecha = Dia1 });
+
+            var resultado = CalculadoraCuentaCorriente.Calcular(proveedor);
+
+            Assert.Equal(
+                [TiposMovimiento.Factura, TiposMovimiento.Pago, TiposMovimiento.NotaCredito],
+                resultado.Movimientos.Select(m => m.Tipo));
+            Assert.Equal(0m, resultado.Saldo);
+        }
     }
 }

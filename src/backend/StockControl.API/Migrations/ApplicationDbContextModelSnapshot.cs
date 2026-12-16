@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216025425_UnidadesDecimalesYNotas";
+    public override string LastMigrationId => "20261216164213_RecepcionIvaYNotasCredito";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -64,6 +64,45 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ProveedorId");
 
                 b.ToTable("Facturas");
+            });
+
+        modelBuilder.Entity("StockControl.API.Entidades.NotaCredito", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<bool>("Anulada")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaAnulacion")
+                    .HasColumnType("datetime2");
+
+                b.Property<decimal>("Monto")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<string>("Motivo")
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<string>("NumeroComprobante")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<int>("ProveedorId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProveedorId");
+
+                b.ToTable("NotasCredito");
             });
 
         modelBuilder.Entity("StockControl.API.Entidades.Pago", b =>
@@ -236,7 +275,14 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("Activo")
                     .HasColumnType("bit");
 
+                b.Property<decimal>("DescuentoHabitual")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("decimal(5,2)");
+
                 b.Property<bool>("EsContraBoleta")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("PreciosSinIva")
                     .HasColumnType("bit");
 
                 b.Property<string>("RazonSocial")
@@ -289,6 +335,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasOne("StockControl.API.Entidades.Proveedor", "Proveedor")
                     .WithMany("Facturas")
+                    .HasForeignKey("ProveedorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Proveedor");
+            });
+
+        modelBuilder.Entity("StockControl.API.Entidades.NotaCredito", b =>
+            {
+                b.HasOne("StockControl.API.Entidades.Proveedor", "Proveedor")
+                    .WithMany("NotasCredito")
                     .HasForeignKey("ProveedorId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
@@ -354,6 +411,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("StockControl.API.Entidades.Proveedor", b =>
             {
                 b.Navigation("Facturas");
+
+                b.Navigation("NotasCredito");
 
                 b.Navigation("Pagos");
 

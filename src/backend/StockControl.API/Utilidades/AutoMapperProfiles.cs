@@ -13,12 +13,23 @@ namespace StockControl.API.Utilidades
                 .ForMember(dto => dto.PedidosMes, opciones => opciones.Ignore())
                 .ForMember(dto => dto.MontoMes, opciones => opciones.Ignore());
 
-            // EsContraBoleta solo se mapea si viene en el request (evita que el PUT lo pise a false).
+            // EsContraBoleta, DescuentoHabitual y PreciosSinIva solo se mapean si vienen en el request
+            // (evita que un PUT que no los manda los pise a false / 0).
             CreateMap<ProveedorCreacionDTO, Proveedor>()
                 .ForMember(entidad => entidad.EsContraBoleta, opciones =>
                 {
                     opciones.PreCondition(dto => dto.EsContraBoleta.HasValue);
                     opciones.MapFrom(dto => dto.EsContraBoleta!.Value);
+                })
+                .ForMember(entidad => entidad.DescuentoHabitual, opciones =>
+                {
+                    opciones.PreCondition(dto => dto.DescuentoHabitual.HasValue);
+                    opciones.MapFrom(dto => Math.Round(dto.DescuentoHabitual!.Value, 2));
+                })
+                .ForMember(entidad => entidad.PreciosSinIva, opciones =>
+                {
+                    opciones.PreCondition(dto => dto.PreciosSinIva.HasValue);
+                    opciones.MapFrom(dto => dto.PreciosSinIva!.Value);
                 });
 
             // UnidadDefecto: "" o "  " se guarda como NULL (= unidades sueltas).
@@ -56,6 +67,12 @@ namespace StockControl.API.Utilidades
                 .ForMember(entidad => entidad.Observacion, opciones => opciones.MapFrom(dto => TextoOpcional(dto.Observacion)))
                 .ForMember(entidad => entidad.MetodoPago, opciones => opciones.MapFrom(dto => TextoOpcional(dto.MetodoPago)));
             CreateMap<Pago, PagoDTO>();
+
+            CreateMap<NotaCreditoCreacionDTO, NotaCredito>()
+                .ForMember(entidad => entidad.Fecha, opciones => opciones.Ignore())
+                .ForMember(entidad => entidad.Motivo, opciones => opciones.MapFrom(dto => TextoOpcional(dto.Motivo)))
+                .ForMember(entidad => entidad.NumeroComprobante, opciones => opciones.MapFrom(dto => TextoOpcional(dto.NumeroComprobante)));
+            CreateMap<NotaCredito, NotaCreditoDTO>();
             // El historial (CuentaCorrienteDTO) NO se arma con AutoMapper: tiene lógica de negocio
             // (orden, saldo acumulado) y vive en CalculadoraCuentaCorriente para poder testearla.
 

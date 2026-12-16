@@ -10,7 +10,7 @@ using StockControl.API.Utilidades;
 namespace StockControl.API.Controllers
 {
     /// <summary>
-    /// Cuenta corriente de un proveedor: facturas (deuda) y pagos.
+    /// Cuenta corriente de un proveedor: facturas (deuda), pagos y notas de crédito / ajustes.
     /// Ruta anidada bajo el proveedor porque una factura o un pago no existen sin él:
     /// /api/proveedores/5/cuenta-corriente/facturas se lee como "las facturas del proveedor 5".
     /// Los proveedores dados de baja (Activo = false) responden 404, igual que en ProveedoresController.
@@ -37,8 +37,9 @@ namespace StockControl.API.Controllers
                 .AsNoTracking()
                 .Include(p => p.Facturas)
                 .Include(p => p.Pagos)
-                // Dos colecciones en un mismo Include generan un JOIN "cartesiano" (facturas × pagos filas).
-                // AsSplitQuery hace 3 consultas chicas en lugar de una gigante.
+                .Include(p => p.NotasCredito)
+                // Varias colecciones en un mismo Include generan un JOIN "cartesiano" (facturas × pagos × notas filas).
+                // AsSplitQuery hace una consulta chica por colección en lugar de una gigante.
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(p => p.Id == proveedorId && p.Activo);
 
@@ -154,6 +155,61 @@ namespace StockControl.API.Controllers
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(p => p.Anulado, true)
                     .SetProperty(p => p.FechaAnulacion, DateTime.UtcNow));
+
+            if (registrosActualizados == 0)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
+
+        // ---------- Notas de crédito / ajustes ----------
+        // Restan del saldo como un pago, pero se registran aparte para no mezclarlas con salidas de plata reales.
+
+        [HttpGet("notas-credito/{notaCreditoId:int}", Name = "ObtenerNotaCredito")]
+        public async Task<ActionResult<NotaCreditoDTO>> GetNotaCredito(int proveedorId, int notaCreditoId)
+        {
+            var nota = await context.NotasCredito
+                .AsNoTracking()
+                .FirstOrDefaultAsync(n => n.Id == notaCreditoId && n.ProveedorId == proveedorId && n.Proveedor.Activo);
+
+            if (nota is null)
+            {
+                return NotFound();
+            }
+
+            return mapper.Map<NotaCreditoDTO>(nota);
+        }
+
+        [HttpPost("notas-credito")]
+        public async Task<ActionResult<NotaCreditoDTO>> PostNotaCredito(int proveedorId, NotaCreditoCreacionDTO notaCreditoCreacionDTO)
+        {
+            if (!await ExisteProveedorActivo(proveedorId))
+            {
+                return NotFound("El proveedor especificado no existe.");
+            }
+
+            var nota = mapper.Map<NotaCredito>(notaCreditoCreacionDTO);
+            nota.ProveedorId = proveedorId;
+            nota.Fecha = notaCreditoCreacionDTO.Fecha ?? DateTime.UtcNow;
+
+            context.Add(nota);
+            await context.SaveChangesAsync();
+
+            var notaDTO = mapper.Map<NotaCreditoDTO>(nota);
+            return CreatedAtRoute("ObtenerNotaCredito", new { proveedorId, notaCreditoId = nota.Id }, notaDTO);
+        }
+
+        /// <summary>Anula la nota de crédito (baja LÓGICA): queda en el historial pero deja de restar del saldo.</summary>
+        [HttpDelete("notas-credito/{notaCreditoId:int}")]
+        public async Task<ActionResult> AnularNotaCredito(int proveedorId, int notaCreditoId)
+        {
+            var registrosActualizados = await context.NotasCredito
+                .Where(n => n.Id == notaCreditoId && n.ProveedorId == proveedorId && !n.Anulada && n.Proveedor.Activo)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(n => n.Anulada, true)
+                    .SetProperty(n => n.FechaAnulacion, DateTime.UtcNow));
 
             if (registrosActualizados == 0)
             {

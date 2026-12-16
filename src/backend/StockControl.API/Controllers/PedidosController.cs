@@ -139,12 +139,13 @@ namespace StockControl.API.Controllers
         }
 
         /// <summary>
-        /// Recepción de mercadería: pasa el pedido a Recibido, suma al stock lo que realmente llegó
-        /// y, si algún producto vino con otro costo, actualiza su PrecioCosto.
+        /// Recepción de mercadería: pasa el pedido a Recibido, suma al stock lo que realmente llegó,
+        /// calcula el costo real de lo que trae PrecioPapel (con IVA y descuento) y lo guarda en el producto,
+        /// y opcionalmente registra la factura (y el pago, si ya se abonó) en la cuenta corriente.
         /// Todo en UNA transacción: o se aplica completo o no se aplica nada.
         /// </summary>
         [HttpPost("{id:int}/recibir")]
-        public async Task<ActionResult> Recibir(int id, RecepcionPedidoDTO dto)
+        public async Task<ActionResult<RecepcionResultadoDTO>> Recibir(int id, RecepcionPedidoDTO dto)
         {
             var pedido = await context.Pedidos
                 // Producto se carga solo para leer su unidad; el stock se actualiza con ExecuteUpdate más abajo.
@@ -209,7 +210,9 @@ namespace StockControl.API.Controllers
                 recepciones.TryGetValue(item.Id, out var recepcion);
                 // Redondeo a 2 decimales: es lo que guardan StockActual y CantidadRecibida (decimal(10,2)).
                 var cantidad = Math.Round(recepcion?.CantidadRecibida ?? item.CantidadPedida, 2);
-                var nuevoCosto = recepcion?.PrecioCosto;
+                decimal? nuevoCosto = recepcion?.PrecioPapel is decimal precioPapel
+                    ? CalculadoraCosto.CostoReal(precioPapel, dto.IvaPorcentaje, dto.DescuentoPorcentaje)
+                    : null;
 
                 item.CantidadRecibida = cantidad;
                 if (nuevoCosto.HasValue)
@@ -218,32 +221,185 @@ namespace StockControl.API.Controllers
                 }
 
                 // Si el producto se borró mientras el pedido estaba pendiente, el ítem queda solo como historial.
-                if (item.ProductoId is int productoId && (cantidad > 0 || nuevoCosto.HasValue))
+                if (item.ProductoId is int productoId)
                 {
-                    // Suma atómica en la base (StockActual = StockActual + cantidad), como el PATCH de stock:
-                    // no pisa un +1/-1 que alguien haga desde otro dispositivo al mismo tiempo.
-                    await context.Productos
-                        .Where(p => p.Id == productoId)
-                        .ExecuteUpdateAsync(s =>
-                        {
-                            s.SetProperty(p => p.StockActual, p => p.StockActual + cantidad);
-                            if (nuevoCosto.HasValue)
-                            {
-                                s.SetProperty(p => p.PrecioCosto, nuevoCosto.Value);
-                            }
-                        });
+                    await SumarStockYCosto(productoId, cantidad, nuevoCosto);
                 }
             }
 
             // El monto pasa de "estimado" a "real": lo que llegó × lo que costó.
-            pedido.MontoTotal = pedido.Items.Sum(i => (i.CantidadRecibida ?? 0) * i.PrecioCostoUnitario);
+            pedido.MontoTotal = CalculadoraCosto.Redondear(pedido.Items.Sum(i => (i.CantidadRecibida ?? 0) * i.PrecioCostoUnitario));
             pedido.Estado = EstadosPedido.Recibido;
             pedido.FechaRecepcion = ahora;
+
+            var (factura, pago) = AgregarMovimientosCuentaCorriente(
+                pedido.ProveedorId, pedido.MontoTotal, dto, $"Recepción del pedido #{pedido.Id}");
 
             await context.SaveChangesAsync();
             await transaccion.CommitAsync();
 
-            return NoContent();
+            return new RecepcionResultadoDTO
+            {
+                PedidoId = pedido.Id,
+                MontoTotal = pedido.MontoTotal,
+                FacturaId = factura?.Id,
+                PagoId = pago?.Id,
+            };
+        }
+
+        /// <summary>
+        /// Recepción SIN pedido previo: llegó una boleta y se carga directo. Crea un pedido ya Recibido
+        /// con sus ítems (queda en el historial y en las métricas del mes), suma stock, actualiza costos
+        /// y opcionalmente registra factura/pago. Todo en UNA transacción.
+        /// </summary>
+        [HttpPost("recepcion-directa")]
+        public async Task<ActionResult<RecepcionResultadoDTO>> RecepcionDirecta(RecepcionDirectaDTO dto)
+        {
+            var existeProveedor = await context.Proveedores
+                .AnyAsync(p => p.Id == dto.ProveedorId && p.Activo);
+
+            if (!existeProveedor)
+            {
+                return BadRequest("El proveedor especificado no existe.");
+            }
+
+            var ids = dto.Items.Select(i => i.ProductoId).ToList();
+            if (ids.Distinct().Count() != ids.Count)
+            {
+                return BadRequest("Hay productos repetidos en la recepción.");
+            }
+
+            var productos = await context.Productos
+                .AsNoTracking()
+                .Where(p => ids.Contains(p.Id) && p.ProveedorId == dto.ProveedorId)
+                .ToDictionaryAsync(p => p.Id);
+
+            if (productos.Count != ids.Count)
+            {
+                return BadRequest("Hay productos que no existen o no son de este proveedor.");
+            }
+
+            var ahora = DateTime.UtcNow;
+            var pedido = new Pedido
+            {
+                ProveedorId = dto.ProveedorId,
+                Fecha = ahora,
+                FechaRecepcion = ahora,
+                Estado = EstadosPedido.Recibido,
+                Items = dto.Items.Select(i =>
+                {
+                    var producto = productos[i.ProductoId];
+                    var cantidad = Math.Round(i.Cantidad, 2);
+                    return new PedidoItem
+                    {
+                        ProductoId = producto.Id,
+                        NombreProducto = producto.Nombre,
+                        CantidadPedida = cantidad,
+                        CantidadRecibida = cantidad,
+                        // Se recibe en la unidad en que se cuenta el stock: no hay conversión posible.
+                        Unidad = producto.UnidadDefecto,
+                        PrecioCostoUnitario = i.PrecioPapel is decimal precioPapel
+                            ? CalculadoraCosto.CostoReal(precioPapel, dto.IvaPorcentaje, dto.DescuentoPorcentaje)
+                            : producto.PrecioCosto,
+                    };
+                }).ToList(),
+            };
+            pedido.MontoTotal = CalculadoraCosto.Redondear(pedido.Items.Sum(i => i.CantidadPedida * i.PrecioCostoUnitario));
+
+            await using var transaccion = await context.Database.BeginTransactionAsync();
+
+            context.Add(pedido);
+            // Primer guardado para tener pedido.Id (va en la descripción de la factura).
+            await context.SaveChangesAsync();
+
+            foreach (var (item, itemDto) in pedido.Items.Zip(dto.Items))
+            {
+                await SumarStockYCosto(item.ProductoId!.Value, item.CantidadPedida,
+                    itemDto.PrecioPapel.HasValue ? item.PrecioCostoUnitario : null);
+            }
+
+            var (factura, pago) = AgregarMovimientosCuentaCorriente(
+                dto.ProveedorId, pedido.MontoTotal, dto, $"Recepción directa #{pedido.Id}");
+
+            await context.SaveChangesAsync();
+            await transaccion.CommitAsync();
+
+            var resultado = new RecepcionResultadoDTO
+            {
+                PedidoId = pedido.Id,
+                MontoTotal = pedido.MontoTotal,
+                FacturaId = factura?.Id,
+                PagoId = pago?.Id,
+            };
+            return CreatedAtRoute("ObtenerPedido", new { id = pedido.Id }, resultado);
+        }
+
+        /// <summary>
+        /// Suma atómica en la base (StockActual = StockActual + cantidad), como el PATCH de stock:
+        /// no pisa un +1/-1 que alguien haga desde otro dispositivo al mismo tiempo.
+        /// Si hay costo nuevo, también actualiza Producto.PrecioCosto.
+        /// </summary>
+        private async Task SumarStockYCosto(int productoId, decimal cantidad, decimal? nuevoCosto)
+        {
+            if (cantidad <= 0 && !nuevoCosto.HasValue)
+            {
+                return;
+            }
+
+            await context.Productos
+                .Where(p => p.Id == productoId)
+                .ExecuteUpdateAsync(s =>
+                {
+                    s.SetProperty(p => p.StockActual, p => p.StockActual + cantidad);
+                    if (nuevoCosto.HasValue)
+                    {
+                        s.SetProperty(p => p.PrecioCosto, nuevoCosto.Value);
+                    }
+                });
+        }
+
+        /// <summary>
+        /// Puente a la cuenta corriente: agrega (sin guardar) la factura por el total real y, si ya se abonó,
+        /// el pago por el mismo importe (saldo de esta compra = 0). Se guardan con el SaveChanges de la
+        /// recepción, dentro de su transacción. Con total 0 (no llegó nada) no se registra nada.
+        /// </summary>
+        private (Factura? factura, Pago? pago) AgregarMovimientosCuentaCorriente(
+            int proveedorId, decimal total, RecepcionBaseDTO dto, string descripcion)
+        {
+            var opciones = dto.CuentaCorriente;
+            if (opciones is null || !opciones.RegistrarFactura || total <= 0)
+            {
+                return (null, null);
+            }
+
+            var fecha = opciones.Fecha ?? DateTime.UtcNow;
+            var detalle = $"{descripcion} (IVA {dto.IvaPorcentaje:0.##}%, desc. {dto.DescuentoPorcentaje:0.##}%)";
+
+            var factura = new Factura
+            {
+                ProveedorId = proveedorId,
+                Fecha = fecha,
+                Monto = total,
+                Descripcion = detalle,
+                NumeroComprobante = string.IsNullOrWhiteSpace(opciones.NumeroComprobante) ? null : opciones.NumeroComprobante.Trim(),
+            };
+            context.Add(factura);
+
+            Pago? pago = null;
+            if (opciones.YaAbonado)
+            {
+                pago = new Pago
+                {
+                    ProveedorId = proveedorId,
+                    Fecha = fecha,
+                    Monto = total,
+                    Observacion = $"Pago contra boleta · {descripcion}",
+                    MetodoPago = opciones.MedioPago,
+                };
+                context.Add(pago);
+            }
+
+            return (factura, pago);
         }
 
         [HttpPut("{id:int}")]

@@ -21,7 +21,7 @@ namespace StockControl.API.DTOs
         public int ProductoId { get; set; }
 
         // Admite fracciones (0,5 / 0,25). Se redondea a 2 decimales al guardar (columna decimal(10,2)).
-        [Range(typeof(decimal), "0.01", "100000", ErrorMessage = "La cantidad debe ser mayor a 0 y menor o igual a {2}.")]
+        [Range(typeof(decimal), "0.01", "100000", ParseLimitsInInvariantCulture = true, ErrorMessage = "La cantidad debe ser mayor a 0 y menor o igual a {2}.")]
         public decimal Cantidad { get; set; }
 
         // Null o vacío = sin unidad. NO se completa con la UnidadDefecto del producto: el "—" del front tiene que respetarse.
