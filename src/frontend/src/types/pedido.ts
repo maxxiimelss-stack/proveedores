@@ -28,32 +28,47 @@ export interface PedidoItem {
   productoId: number | null
   /** Copia del nombre al momento de pedir. */
   nombreProducto: string
+  /** Hasta 2 decimales (0.5, 1.25...), en `unidad`. */
   cantidadPedida: number
-  /** null mientras el pedido está Pendiente. */
+  /** Lo que entró al stock, en `unidadProducto`. null mientras el pedido está Pendiente. */
   cantidadRecibida: number | null
-  /** Costo unitario al pedir; tras la recepción, el costo real. */
+  /** Unidad con la que se pidió. null = sin unidad. */
+  unidad: string | null
+  /** Aclaración para el proveedor (va entre paréntesis en el WhatsApp). */
+  nota: string | null
+  /** Unidad ACTUAL del producto, en la que se cuenta el stock. null = unidades sueltas o producto borrado. */
+  unidadProducto: string | null
+  /** Costo unitario (por unidad del producto) al pedir; tras la recepción, el costo real. */
   precioCostoUnitario: number
 }
 
 /** Body de POST /api/pedidos/armar (PedidoArmadoCreacionDTO). Nombre y costo los pone el backend. */
 export interface PedidoArmadoCreacion {
   proveedorId: number
-  items: { productoId: number; cantidad: number }[]
+  items: {
+    productoId: number
+    /** Mayor a 0, hasta 2 decimales. */
+    cantidad: number
+    /** null = sin unidad ("—"). El backend NO la completa con la del producto. */
+    unidad: string | null
+    nota?: string
+  }[]
 }
 
 /** Body de POST /api/pedidos/{id}/recibir (RecepcionPedidoDTO). */
 export interface RecepcionPedido {
   items: {
     pedidoItemId: number
-    /** 0 = no llegó. */
+    /** Lo que entra al stock, en la unidad del producto. 0 = no llegó. Admite decimales. */
     cantidadRecibida: number
     /** Solo si vino con otro costo: también actualiza el PrecioCosto del producto. */
     precioCosto?: number
   }[]
 }
 
-/** Límite de cantidad por ítem (Range(1, 100000) en el backend). */
-export const PEDIDO_ITEM_CANTIDAD_MAX = 100_000
+/** Límites del backend para cada ítem. */
+export const PEDIDO_ITEM_NOTA_MAX = 200
+export const UNIDAD_MAX = 30
 
 /** Body de POST /api/pedidos y PUT /api/pedidos/{id} (PedidoCreacionDTO). */
 export interface PedidoCreacion {

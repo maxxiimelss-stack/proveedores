@@ -15,8 +15,16 @@ namespace StockControl.API.Entidades
         [StringLength(150, ErrorMessage = "El campo {0} debe tener {1} caracteres o menos")]
         public required string  Nombre { get; set; }
 
-        public int StockActual { get; set; }
-        public int StockMinimo { get; set; }
+        // decimal(10,2) para mercadería que se maneja en fracciones (1,5 kg, 0,5 cajón).
+        // Se cuenta en la UnidadDefecto del producto (o en unidades sueltas si no tiene).
+        [Precision(10, 2)]
+        public decimal StockActual { get; set; }
+        [Precision(10, 2)]
+        public decimal StockMinimo { get; set; }
+
+        // Unidad en la que se cuenta y se pide por defecto: "kg", "caja", "atado"... Null = unidades sueltas.
+        [StringLength(30)]
+        public string? UnidadDefecto { get; set; }
 
         // Costo unitario ACTUAL. Los registros históricos (Pedido y, en la Fase 3, Factura)
         // guardan su propio monto copiado en ese momento: cambiar este valor no altera el pasado.

@@ -1,5 +1,6 @@
 import { MessageCircle, Minus, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Producto } from '../../types'
+import { formatearCantidad } from '../../utils/cantidades'
 import { formatearMoneda } from '../../utils/formato'
 import { crearLinkWhatsApp, crearMensajePedido } from '../../utils/whatsapp'
 import { Boton } from '../ui/Boton'
@@ -48,17 +49,18 @@ export function ProductoCard({ producto, actualizandoStock, onCambiarStock, onEd
               type="button"
               className={botonStock}
               aria-label={`Restar 1 a ${producto.nombre}`}
-              disabled={actualizandoStock || producto.stockActual <= 0}
+              // Con stock decimal (0,5 kg) restar 1 lo dejaría negativo: el backend lo rechaza, así que ni lo ofrecemos.
+              disabled={actualizandoStock || producto.stockActual < 1}
               onClick={() => onCambiarStock(-1)}
             >
               <Minus className="size-4" aria-hidden />
             </button>
             <span
               aria-live="polite"
-              aria-label={`Stock actual: ${producto.stockActual}`}
-              className={`w-11 border-x border-zinc-800 text-center text-sm leading-9 font-semibold text-zinc-50 tabular-nums transition-opacity ${actualizandoStock ? 'opacity-40' : ''}`}
+              aria-label={`Stock actual: ${formatearCantidad(producto.stockActual)} ${producto.unidadDefecto ?? ''}`}
+              className={`min-w-11 px-1.5 border-x border-zinc-800 text-center text-sm leading-9 font-semibold text-zinc-50 tabular-nums transition-opacity ${actualizandoStock ? 'opacity-40' : ''}`}
             >
-              {producto.stockActual}
+              {formatearCantidad(producto.stockActual)}
             </span>
             <button
               type="button"
@@ -70,7 +72,7 @@ export function ProductoCard({ producto, actualizandoStock, onCambiarStock, onEd
               <Plus className="size-4" aria-hidden />
             </button>
           </div>
-          <span className="text-xs text-zinc-500 tabular-nums">mín. {producto.stockMinimo}</span>
+          <span className="text-xs text-zinc-500 tabular-nums">mín. {formatearCantidad(producto.stockMinimo)}{producto.unidadDefecto && ` ${producto.unidadDefecto}`}</span>
         </div>
 
         <div className="flex items-center gap-1">

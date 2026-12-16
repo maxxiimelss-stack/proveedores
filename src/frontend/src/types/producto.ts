@@ -7,6 +7,8 @@ export interface Producto {
   nombre: string
   stockActual: number
   stockMinimo: number
+  /** Unidad en la que se cuenta el stock y se pide por defecto ("kg", "caja"...). null = unidades sueltas. */
+  unidadDefecto: string | null
   /** Costo unitario actual (decimal(18,2)). 0 = sin costo cargado. */
   precioCosto: number
   proveedorId: number
@@ -23,8 +25,11 @@ export interface Producto {
 export interface ProductoCreacion {
   /** Requerido, máximo 100 caracteres. */
   nombre: string
+  /** Mayor o igual a 0, hasta 2 decimales (decimal(10,2)). */
   stockActual: number
   stockMinimo: number
+  /** Opcional, máximo 30 caracteres. null / "" = unidades sueltas. */
+  unidadDefecto: string | null
   /** Mayor o igual a 0, hasta 2 decimales. */
   precioCosto: number
   /** Requerido: id de un proveedor activo (si no, la API responde 400). */

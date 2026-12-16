@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { useApi } from '../../hooks/useApi'
 import { productosService } from '../../services'
 import type { Producto } from '../../types'
+import { formatearCantidad } from '../../utils/cantidades'
 import { crearLinkWhatsApp, crearMensajePedido } from '../../utils/whatsapp'
 import { BadgeStock } from '../productos/BadgeStock'
 import { CLASE_TARJETA, clasesBoton } from '../ui/estilos'
@@ -67,7 +68,7 @@ export function AlertasBajoStock() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-zinc-200">{producto.nombre}</p>
                     <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
-                      Stock {producto.stockActual} · mínimo {producto.stockMinimo}
+                      Stock {formatearCantidad(producto.stockActual)} · mínimo {formatearCantidad(producto.stockMinimo)}{producto.unidadDefecto && ` ${producto.unidadDefecto}`}
                     </p>
                   </div>
                   <BadgeStock producto={producto} />

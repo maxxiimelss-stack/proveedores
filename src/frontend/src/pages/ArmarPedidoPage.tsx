@@ -1,33 +1,44 @@
 // Pantalla "Armar pedido" (/pedidos/armar?proveedorId=5):
-// elegís proveedor → se listan TODOS sus productos con cantidad 0 → buscás y cargás cantidades →
+// buscás y elegís el proveedor → se listan TODOS sus productos en 0 → buscás y cargás cantidad, unidad y nota →
 // repasás con "Solo agregados" → copiás el mensaje para WhatsApp y/o lo guardás como Pendiente.
 // El proveedor elegido vive en la URL (?proveedorId=) para poder entrar directo desde las alertas de Inicio.
-import { ArrowLeft, ClipboardCopy, ListChecks, Save, Search, Truck, X } from 'lucide-react'
+import { ArrowLeft, ClipboardCopy, ListChecks, Save, Truck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { BadgeStock } from '../components/productos/BadgeStock'
+import { FilaArmado, type LineaArmado } from '../components/pedidos/FilaArmado'
+import { SelectorProveedor } from '../components/pedidos/SelectorProveedor'
 import { Boton } from '../components/ui/Boton'
-import { Campo } from '../components/ui/Campo'
+import { Buscador } from '../components/ui/Buscador'
 import { EncabezadoPagina } from '../components/ui/EncabezadoPagina'
 import { AvisoError, EstadoCargando, EstadoError, EstadoVacio } from '../components/ui/Estados'
-import { CLASE_INPUT, CLASE_TARJETA, clasesBoton } from '../components/ui/estilos'
+import { CLASE_TARJETA, clasesBoton } from '../components/ui/estilos'
 import { useApi } from '../hooks/useApi'
 import { useToast } from '../hooks/useToast'
 import { obtenerMensajeError, pedidosService, productosService, proveedoresService } from '../services'
-import { PEDIDO_ITEM_CANTIDAD_MAX, type Producto } from '../types'
+import type { Producto } from '../types'
+import { parsearCantidad } from '../utils/cantidades'
 import { formatearMoneda } from '../utils/formato'
 import { esBajoStock } from '../utils/stock'
-import { compararTexto, normalizarTexto } from '../utils/texto'
+import { coincide, compararTexto } from '../utils/texto'
+import { limpiarUnidad, sonEquivalentes } from '../utils/unidades'
 import { copiarAlPortapapeles, crearMensajePedidoConCantidades } from '../utils/whatsapp'
 
-/**
- * Cantidad cargada en el input → número. Vacío cuenta como 0 (el usuario borró el campo).
- * null = inválida (decimales, negativa o arriba del máximo del backend).
- */
-function leerCantidad(valor: string | undefined): number | null {
-  if (!valor?.trim()) return 0
-  const n = Number(valor)
-  return Number.isInteger(n) && n >= 0 && n <= PEDIDO_ITEM_CANTIDAD_MAX ? n : null
+/** Renglón sin tocar: cantidad 0, con la unidad propia del producto precargada. */
+const lineaInicial = (producto: Producto): LineaArmado => ({
+  cantidad: '0',
+  unidad: producto.unidadDefecto ?? '',
+  nota: '',
+  notaAbierta: false,
+})
+
+/** Todo lo que se calcula de un renglón: se usa igual para la lista, el total, WhatsApp y el guardado. */
+interface Renglon {
+  producto: Producto
+  linea: LineaArmado
+  /** null = texto inválido. */
+  cantidad: number | null
+  /** null = no se puede estimar: pedido en otra unidad que la del costo del producto. */
+  subtotal: number | null
 }
 
 export function ArmarPedidoPage() {
@@ -39,27 +50,26 @@ export function ArmarPedidoPage() {
   const proveedores = useApi(proveedoresService.getAll)
   const productos = useApi(productosService.getAll)
 
-  // Las cantidades viven en un diccionario { productoId: "texto del input" }, SEPARADAS de la lista que se ve.
-  // Así el buscador y el filtro "Solo agregados" solo cambian qué filas se muestran: nunca tocan lo cargado.
-  // Se guardan junto con el proveedor al que pertenecen, para empezar de cero si se cambia de proveedor.
-  const [armado, setArmado] = useState<{ proveedorId: number | null; cantidades: Record<number, string> }>({
+  // Lo cargado vive en un diccionario { productoId: renglón }, SEPARADO de la lista que se ve:
+  // el buscador y "Solo agregados" solo cambian qué filas se muestran, nunca tocan lo cargado.
+  // Se guarda junto al proveedor al que pertenece para arrancar de cero si se cambia de proveedor.
+  const [armado, setArmado] = useState<{ proveedorId: number | null; lineas: Record<number, LineaArmado> }>({
     proveedorId: null,
-    cantidades: {},
+    lineas: {},
   })
   const [busqueda, setBusqueda] = useState('')
   const [soloAgregados, setSoloAgregados] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
 
-  // Si cambió el proveedor (por el <select> o por la URL), todo vuelve a 0 y se limpian los filtros.
+  // Si cambió el proveedor (por el selector o por la URL), todo vuelve a 0 y se limpian los filtros.
   // Es "ajustar estado durante el render" (patrón recomendado por React en vez de un useEffect).
   if (armado.proveedorId !== proveedorId) {
-    setArmado({ proveedorId, cantidades: {} })
+    setArmado({ proveedorId, lineas: {} })
     setBusqueda('')
     setSoloAgregados(false)
     setError(null)
   }
-  const { cantidades } = armado
 
   const proveedor = proveedores.data?.find((p) => p.id === proveedorId) ?? null
 
@@ -72,36 +82,41 @@ export function ArmarPedidoPage() {
     [productos.data, proveedorId],
   )
 
-  // Lo que realmente se pide: solo cantidad > 0. Es la ÚNICA fuente para el total, WhatsApp y el guardado.
-  const agregados = productosDelProveedor
-    .map((producto) => ({ producto, cantidad: leerCantidad(cantidades[producto.id]) }))
-    .filter((i): i is { producto: Producto; cantidad: number } => i.cantidad !== null && i.cantidad > 0)
-  const invalidos = productosDelProveedor.filter((p) => leerCantidad(cantidades[p.id]) === null)
+  const renglones: Renglon[] = productosDelProveedor.map((producto) => {
+    const linea = armado.lineas[producto.id] ?? lineaInicial(producto)
+    const cantidad = parsearCantidad(linea.cantidad)
+    // El costo del producto está expresado en SU unidad: solo se puede estimar si se pide en la misma.
+    const estimable = sonEquivalentes(linea.unidad, producto.unidadDefecto)
+    return { producto, linea, cantidad, subtotal: estimable ? (cantidad ?? 0) * producto.precioCosto : null }
+  })
 
-  // normalizarTexto (utils/texto.ts) saca tildes con normalize('NFD') y pasa a minúsculas: "jamon" encuentra "Jamón".
-  const termino = normalizarTexto(busqueda)
-  const visibles = productosDelProveedor.filter(
-    (p) =>
-      (!termino || normalizarTexto(p.nombre).includes(termino)) &&
-      (!soloAgregados || (leerCantidad(cantidades[p.id]) ?? 0) > 0),
-  )
-
-  const total = agregados.reduce((suma, i) => suma + i.cantidad * i.producto.precioCosto, 0)
-  const sinCosto = agregados.filter((i) => i.producto.precioCosto === 0).length
+  // ÚNICA fuente para el total, el mensaje de WhatsApp y lo que se guarda: solo cantidad > 0.
+  const agregados = renglones.filter((r) => (r.cantidad ?? 0) > 0)
+  const invalidos = renglones.filter((r) => r.cantidad === null)
+  const aConfirmar = agregados.filter((r) => r.subtotal === null).length
+  const sinCosto = agregados.filter((r) => r.subtotal !== null && r.producto.precioCosto === 0).length
+  const total = agregados.reduce((suma, r) => suma + (r.subtotal ?? 0), 0)
   const sinAgregados = agregados.length === 0
 
-  function cambiarProveedor(id: string) {
-    setParametros(id ? { proveedorId: id } : {}, { replace: true })
+  const visibles = renglones.filter(
+    (r) => coincide(r.producto.nombre, busqueda) && (!soloAgregados || (r.cantidad ?? 0) > 0),
+  )
+
+  function elegirProveedor(id: number | null) {
+    setParametros(id ? { proveedorId: String(id) } : {}, { replace: true })
   }
 
-  function cambiarCantidad(productoId: number, valor: string) {
-    setArmado((previo) => ({ ...previo, cantidades: { ...previo.cantidades, [productoId]: valor } }))
+  function cambiarLinea(producto: Producto, cambios: Partial<LineaArmado>) {
+    setArmado((previo) => ({
+      ...previo,
+      lineas: { ...previo.lineas, [producto.id]: { ...(previo.lineas[producto.id] ?? lineaInicial(producto)), ...cambios } },
+    }))
   }
 
-  /** Devuelve los ítems a enviar, o null si hay algo para corregir (y deja el error a la vista). */
+  /** Devuelve los renglones a enviar, o null si hay algo para corregir (y deja el error a la vista). */
   function validar() {
     if (invalidos.length > 0) {
-      setError(`Revisá la cantidad de "${invalidos[0].nombre}": tiene que ser un número entero, 0 o más.`)
+      setError(`Revisá la cantidad de "${invalidos[0].producto.nombre}". Se puede escribir 2, 0,5, 1.5 o 1/2.`)
       return null
     }
     if (sinAgregados) {
@@ -109,7 +124,12 @@ export function ArmarPedidoPage() {
       return null
     }
     setError(null)
-    return agregados
+    return agregados.map((r) => ({
+      producto: r.producto,
+      cantidad: r.cantidad!,
+      unidad: limpiarUnidad(r.linea.unidad),
+      nota: r.linea.nota.trim(),
+    }))
   }
 
   async function copiar() {
@@ -117,7 +137,7 @@ export function ArmarPedidoPage() {
     if (!items || !proveedor) return
     const texto = crearMensajePedidoConCantidades(
       proveedor.razonSocial,
-      items.map((i) => ({ cantidad: i.cantidad, nombre: i.producto.nombre })),
+      items.map((i) => ({ cantidad: i.cantidad, nombre: i.producto.nombre, unidad: i.unidad, nota: i.nota })),
     )
     if (await copiarAlPortapapeles(texto)) toast.exito('Mensaje copiado. Pegalo en el chat del proveedor.')
     else toast.error('No se pudo copiar. Probá desde el navegador del celu o la compu con la app en https.')
@@ -130,7 +150,12 @@ export function ArmarPedidoPage() {
     try {
       await pedidosService.armar({
         proveedorId,
-        items: items.map((i) => ({ productoId: i.producto.id, cantidad: i.cantidad })),
+        items: items.map((i) => ({
+          productoId: i.producto.id,
+          cantidad: i.cantidad,
+          unidad: i.unidad,
+          nota: i.nota || undefined,
+        })),
       })
       toast.exito('Pedido guardado como pendiente. Cuando llegue la mercadería, recibilo desde Pedidos.')
       navigate('/pedidos')
@@ -160,7 +185,7 @@ export function ArmarPedidoPage() {
   } else if (visibles.length === 0) {
     listado = (
       <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-sm text-zinc-500">
-        {soloAgregados && !termino
+        {soloAgregados && !busqueda.trim()
           ? 'Todavía no cargaste cantidades.'
           : `Ningún producto${soloAgregados ? ' agregado' : ''} coincide con "${busqueda.trim()}".`}
       </p>
@@ -168,50 +193,16 @@ export function ArmarPedidoPage() {
   } else {
     listado = (
       <ul className={`${CLASE_TARJETA} divide-y divide-zinc-800/70 overflow-hidden`}>
-        {visibles.map((producto) => {
-          const cantidad = leerCantidad(cantidades[producto.id])
-          const agregado = (cantidad ?? 0) > 0
-          const idInput = `cantidad-${producto.id}`
-          return (
-            <li
-              key={producto.id}
-              className={`flex flex-wrap items-center gap-x-3 gap-y-2 py-3 pr-4 pl-4 transition-colors ${agregado ? 'bg-marca-500/5' : ''}`}
-            >
-              <div className="min-w-0 flex-1 basis-48">
-                <p className="flex items-center gap-2 text-sm font-medium text-zinc-100">
-                  <span className="truncate">{producto.nombre}</span>
-                  <BadgeStock producto={producto} />
-                </p>
-                <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
-                  Stock {producto.stockActual} · mínimo {producto.stockMinimo} ·{' '}
-                  {producto.precioCosto > 0 ? `${formatearMoneda(producto.precioCosto)} c/u` : 'sin costo cargado'}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <label htmlFor={idInput} className="sr-only">
-                  Cantidad de {producto.nombre}
-                </label>
-                <input
-                  id={idInput}
-                  className={`${CLASE_INPUT} w-20 text-right tabular-nums`}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={PEDIDO_ITEM_CANTIDAD_MAX}
-                  step={1}
-                  value={cantidades[producto.id] ?? '0'}
-                  aria-invalid={cantidad === null || undefined}
-                  // Al tocar el campo se selecciona el "0": escribir "12" no termina en "012".
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) => cambiarCantidad(producto.id, e.target.value)}
-                />
-                <p className={`w-28 text-right text-sm font-semibold tabular-nums ${agregado ? 'text-zinc-50' : 'text-zinc-600'}`}>
-                  {formatearMoneda((cantidad ?? 0) * producto.precioCosto)}
-                </p>
-              </div>
-            </li>
-          )
-        })}
+        {visibles.map((r) => (
+          <FilaArmado
+            key={r.producto.id}
+            producto={r.producto}
+            linea={r.linea}
+            cantidad={r.cantidad}
+            subtotal={r.subtotal}
+            onCambiar={(cambios) => cambiarLinea(r.producto, cambios)}
+          />
+        ))}
       </ul>
     )
   }
@@ -245,50 +236,19 @@ export function ArmarPedidoPage() {
   } else {
     contenido = (
       <div className="flex flex-col gap-6">
-        <Campo etiqueta="Proveedor" htmlFor="armar-proveedor">
-          <select
-            id="armar-proveedor"
-            className={`${CLASE_INPUT} sm:max-w-sm`}
-            value={proveedorId ?? ''}
-            onChange={(e) => cambiarProveedor(e.target.value)}
-          >
-            <option value="">Elegí un proveedor...</option>
-            {[...proveedores.data]
-              .sort((a, b) => compararTexto(a.razonSocial, b.razonSocial))
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.razonSocial}
-                </option>
-              ))}
-          </select>
-        </Campo>
+        <SelectorProveedor proveedores={proveedores.data} seleccionado={proveedor} onElegir={elegirProveedor} />
 
         {proveedor && (
           <>
             {productosDelProveedor.length > 0 && (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative flex-1 sm:max-w-sm">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-500" aria-hidden />
-                  <input
-                    type="search"
-                    aria-label="Buscar producto"
-                    className={`${CLASE_INPUT} pr-9 pl-9`}
-                    placeholder="Buscar producto..."
-                    value={busqueda}
-                    onChange={(e) => setBusqueda(e.target.value)}
-                    autoComplete="off"
-                  />
-                  {busqueda && (
-                    <button
-                      type="button"
-                      onClick={() => setBusqueda('')}
-                      aria-label="Limpiar búsqueda"
-                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-zinc-500 transition-colors hover:text-zinc-200"
-                    >
-                      <X className="size-4" aria-hidden />
-                    </button>
-                  )}
-                </div>
+                <Buscador
+                  valor={busqueda}
+                  onCambiar={setBusqueda}
+                  placeholder="Buscar producto..."
+                  etiqueta="Buscar producto"
+                  className="flex-1 sm:max-w-sm"
+                />
                 <button
                   type="button"
                   aria-pressed={soloAgregados}
@@ -307,12 +267,22 @@ export function ArmarPedidoPage() {
               <div className="flex items-end justify-between gap-3">
                 <div>
                   <p className="text-xs text-zinc-500">
-                    Costo total estimado · {agregados.length} {agregados.length === 1 ? 'producto' : 'productos'}
+                    Costo {aConfirmar > 0 ? 'estimado parcial' : 'total estimado'} · {agregados.length}{' '}
+                    {agregados.length === 1 ? 'producto' : 'productos'}
                   </p>
                   <p className="text-xs text-zinc-600">Solo para control interno: no va en el mensaje.</p>
                 </div>
-                <p className="text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">{formatearMoneda(total)}</p>
+                <p className="text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+                  {aConfirmar > 0 && <span className="mr-1 text-base text-zinc-500">≥</span>}
+                  {formatearMoneda(total)}
+                </p>
               </div>
+              {aConfirmar > 0 && (
+                <p className="text-xs text-amber-400/90">
+                  {aConfirmar === 1 ? '1 producto se pide' : `${aConfirmar} productos se piden`} en otra unidad que la de su costo
+                  (ej: por caja con costo por kg): {aConfirmar === 1 ? 'queda' : 'quedan'} "a confirmar" y fuera del total.
+                </p>
+              )}
               {sinCosto > 0 && (
                 <p className="text-xs text-amber-400/90">
                   {sinCosto === 1 ? '1 producto no tiene' : `${sinCosto} productos no tienen`} costo cargado: el total real va a ser mayor.
@@ -320,12 +290,7 @@ export function ArmarPedidoPage() {
               )}
               {error && <AvisoError mensaje={error} />}
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  className={clasesBoton('whatsapp')}
-                  onClick={copiar}
-                  disabled={sinAgregados || guardando}
-                >
+                <button type="button" className={clasesBoton('whatsapp')} onClick={copiar} disabled={sinAgregados || guardando}>
                   <ClipboardCopy className="size-4" aria-hidden />
                   Copiar para WhatsApp
                 </button>

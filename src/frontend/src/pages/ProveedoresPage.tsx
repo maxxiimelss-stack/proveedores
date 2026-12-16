@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { ProveedorCard } from '../components/proveedores/ProveedorCard'
 import { ProveedorForm } from '../components/proveedores/ProveedorForm'
 import { Boton } from '../components/ui/Boton'
+import { Buscador } from '../components/ui/Buscador'
 import { ConfirmarDialog } from '../components/ui/ConfirmarDialog'
 import { EncabezadoPagina } from '../components/ui/EncabezadoPagina'
 import { EstadoCargando, EstadoError, EstadoVacio } from '../components/ui/Estados'
@@ -13,7 +14,7 @@ import { useToast } from '../hooks/useToast'
 import { proveedoresService } from '../services'
 import type { Proveedor, ProveedorCreacion } from '../types'
 import { formatearMesAnio } from '../utils/formato'
-import { compararTexto } from '../utils/texto'
+import { coincideProveedor, compararTexto } from '../utils/texto'
 
 type EstadoFormulario = { proveedor?: Proveedor } | null
 
@@ -22,11 +23,13 @@ export function ProveedoresPage() {
   const proveedores = useApi(proveedoresService.getAll)
   const [formulario, setFormulario] = useState<EstadoFormulario>(null)
   const [aDarDeBaja, setADarDeBaja] = useState<Proveedor | null>(null)
+  const [busqueda, setBusqueda] = useState('')
 
   const ordenados = useMemo(
     () => [...(proveedores.data ?? [])].sort((a, b) => compararTexto(a.razonSocial, b.razonSocial)),
     [proveedores.data],
   )
+  const visibles = ordenados.filter((p) => coincideProveedor(p, busqueda))
 
   async function guardar(datos: ProveedorCreacion) {
     const editando = formulario?.proveedor
@@ -65,16 +68,31 @@ export function ProveedoresPage() {
     )
   } else {
     contenido = (
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {ordenados.map((proveedor) => (
-          <ProveedorCard
-            key={proveedor.id}
-            proveedor={proveedor}
-            onEditar={() => setFormulario({ proveedor })}
-            onEliminar={() => setADarDeBaja(proveedor)}
-          />
-        ))}
-      </ul>
+      <div className="flex flex-col gap-4">
+        <Buscador
+          valor={busqueda}
+          onCambiar={setBusqueda}
+          placeholder="Buscar por nombre o teléfono..."
+          etiqueta="Buscar proveedor"
+          className="sm:max-w-sm"
+        />
+        {visibles.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-sm text-zinc-500">
+            Ningún proveedor coincide con "{busqueda.trim()}".
+          </p>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {visibles.map((proveedor) => (
+              <ProveedorCard
+                key={proveedor.id}
+                proveedor={proveedor}
+                onEditar={() => setFormulario({ proveedor })}
+                onEliminar={() => setADarDeBaja(proveedor)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
     )
   }
 

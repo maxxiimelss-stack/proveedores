@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216010831_AgregarPedidoItemsYEstado";
+    public override string LastMigrationId => "20261216025425_UnidadesDecimalesYNotas";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -146,16 +146,22 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
-                b.Property<int>("CantidadPedida")
-                    .HasColumnType("int");
+                b.Property<decimal>("CantidadPedida")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
 
-                b.Property<int?>("CantidadRecibida")
-                    .HasColumnType("int");
+                b.Property<decimal?>("CantidadRecibida")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
 
                 b.Property<string>("NombreProducto")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Nota")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
 
                 b.Property<int>("PedidoId")
                     .HasColumnType("int");
@@ -166,6 +172,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int?>("ProductoId")
                     .HasColumnType("int");
+
+                b.Property<string>("Unidad")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
 
                 b.HasKey("Id");
 
@@ -196,11 +206,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("ProveedorId")
                     .HasColumnType("int");
 
-                b.Property<int>("StockActual")
-                    .HasColumnType("int");
+                b.Property<decimal>("StockActual")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
 
-                b.Property<int>("StockMinimo")
-                    .HasColumnType("int");
+                b.Property<decimal>("StockMinimo")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<string>("UnidadDefecto")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
 
                 b.HasKey("Id");
 

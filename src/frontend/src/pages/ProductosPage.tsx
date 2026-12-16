@@ -93,14 +93,14 @@ export function ProductosPage() {
 
   async function cambiarStock(producto: Producto, delta: 1 | -1) {
     if (stockEnCurso.current.has(producto.id)) return
-    if (delta === -1 && producto.stockActual <= 0) return // nunca por debajo de 0
+    if (delta === -1 && producto.stockActual < 1) return // nunca por debajo de 0 (con 0,5 kg tampoco se puede restar 1)
 
     stockEnCurso.current.add(producto.id)
     setIdsActualizando(new Set(stockEnCurso.current))
     try {
       await productosService.actualizarStock(producto.id, delta)
       productos.setData((lista) =>
-        lista?.map((p) => (p.id === producto.id ? { ...p, stockActual: p.stockActual + delta } : p)) ?? null,
+        lista?.map((p) => (p.id === producto.id ? { ...p, stockActual: Math.round((p.stockActual + delta) * 100) / 100 } : p)) ?? null,
       )
     } catch (error) {
       toast.error(obtenerMensajeError(error))

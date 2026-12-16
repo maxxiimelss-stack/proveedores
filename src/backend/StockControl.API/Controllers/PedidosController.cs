@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using StockControl.API.Datos;
 using StockControl.API.DTOs;
 using StockControl.API.Entidades;
+using StockControl.API.Utilidades;
 
 namespace StockControl.API.Controllers
 {
@@ -33,7 +34,7 @@ namespace StockControl.API.Controllers
         {
             var pedidos = await context.Pedidos
                 .Include(p => p.Proveedor)
-                .Include(p => p.Items.OrderBy(i => i.Id))
+                .Include(p => p.Items.OrderBy(i => i.Id)).ThenInclude(i => i.Producto)
                 .Where(p => p.Proveedor.Activo)
                 .OrderByDescending(p => p.Fecha)
                 .AsSplitQuery()
@@ -47,7 +48,7 @@ namespace StockControl.API.Controllers
         {
             var pedido = await context.Pedidos
                 .Include(p => p.Proveedor)
-                .Include(p => p.Items.OrderBy(i => i.Id))
+                .Include(p => p.Items.OrderBy(i => i.Id)).ThenInclude(i => i.Producto)
                 .FirstOrDefaultAsync(p => p.Id == id && p.Proveedor.Activo);
 
             if (pedido is null)
@@ -92,12 +93,12 @@ namespace StockControl.API.Controllers
                 return BadRequest("El proveedor especificado no existe.");
             }
 
-            // Si el mismo producto viene dos veces, se suman las cantidades (respetando el orden en que llegaron).
-            var cantidades = dto.Items
-                .GroupBy(i => i.ProductoId)
-                .Select(g => new { ProductoId = g.Key, Cantidad = g.Sum(i => i.Cantidad) })
-                .ToList();
-            var ids = cantidades.Select(c => c.ProductoId).ToList();
+            // Cada renglón tiene su propia unidad y nota: un producto repetido es ambiguo, así que se rechaza.
+            var ids = dto.Items.Select(i => i.ProductoId).ToList();
+            if (ids.Distinct().Count() != ids.Count)
+            {
+                return BadRequest("Hay productos repetidos en el pedido.");
+            }
 
             var productos = await context.Productos
                 .Where(p => ids.Contains(p.Id) && p.ProveedorId == dto.ProveedorId)
@@ -113,15 +114,22 @@ namespace StockControl.API.Controllers
                 ProveedorId = dto.ProveedorId,
                 Fecha = DateTime.UtcNow,
                 Estado = EstadosPedido.Pendiente,
-                Items = cantidades.Select(c => new PedidoItem
+                Items = dto.Items.Select(i => new PedidoItem
                 {
-                    ProductoId = c.ProductoId,
-                    NombreProducto = productos[c.ProductoId].Nombre,
-                    CantidadPedida = c.Cantidad,
-                    PrecioCostoUnitario = productos[c.ProductoId].PrecioCosto,
+                    ProductoId = i.ProductoId,
+                    NombreProducto = productos[i.ProductoId].Nombre,
+                    // La columna es decimal(10,2): redondeamos acá para que lo guardado sea exactamente lo que se ve.
+                    CantidadPedida = Math.Round(i.Cantidad, 2),
+                    Unidad = Unidades.Limpiar(i.Unidad),
+                    Nota = string.IsNullOrWhiteSpace(i.Nota) ? null : i.Nota.Trim(),
+                    PrecioCostoUnitario = productos[i.ProductoId].PrecioCosto,
                 }).ToList(),
             };
-            pedido.MontoTotal = pedido.Items.Sum(i => i.CantidadPedida * i.PrecioCostoUnitario);
+            // Estimado: solo los ítems pedidos en la misma unidad en la que está el costo del producto.
+            // "2 cajas" × costo por kg sería un número falso, así que esos quedan afuera hasta recibir.
+            pedido.MontoTotal = pedido.Items
+                .Where(i => Unidades.SonEquivalentes(i.Unidad, productos[i.ProductoId!.Value].UnidadDefecto))
+                .Sum(i => i.CantidadPedida * i.PrecioCostoUnitario);
 
             context.Add(pedido);
             await context.SaveChangesAsync();
@@ -139,7 +147,8 @@ namespace StockControl.API.Controllers
         public async Task<ActionResult> Recibir(int id, RecepcionPedidoDTO dto)
         {
             var pedido = await context.Pedidos
-                .Include(p => p.Items)
+                // Producto se carga solo para leer su unidad; el stock se actualiza con ExecuteUpdate más abajo.
+                .Include(p => p.Items).ThenInclude(i => i.Producto)
                 .FirstOrDefaultAsync(p => p.Id == id && p.Proveedor.Activo);
 
             if (pedido is null)
@@ -166,6 +175,19 @@ namespace StockControl.API.Controllers
                 return BadRequest("Hay ítems que no pertenecen a este pedido.");
             }
 
+            // "No lo mandaste = llegó todo" solo vale si se pidió en la misma unidad en que se cuenta el stock.
+            // Si se pidieron 2 cajas de un producto que se cuenta en kg, sumar "2" al stock sería un error silencioso.
+            var sinConvertir = pedido.Items.FirstOrDefault(i =>
+                !recepciones.ContainsKey(i.Id)
+                && i.Producto is not null
+                && !Unidades.SonEquivalentes(i.Unidad, i.Producto.UnidadDefecto));
+            if (sinConvertir is not null)
+            {
+                return BadRequest(
+                    $"Indicá cuánto entra al stock de \"{sinConvertir.NombreProducto}\" " +
+                    $"(se pidió en {sinConvertir.Unidad ?? "unidades"} y el stock se cuenta en {sinConvertir.Producto!.UnidadDefecto ?? "unidades"}).");
+            }
+
             var ahora = DateTime.UtcNow;
             await using var transaccion = await context.Database.BeginTransactionAsync();
 
@@ -185,7 +207,8 @@ namespace StockControl.API.Controllers
             foreach (var item in pedido.Items)
             {
                 recepciones.TryGetValue(item.Id, out var recepcion);
-                var cantidad = recepcion?.CantidadRecibida ?? item.CantidadPedida;
+                // Redondeo a 2 decimales: es lo que guardan StockActual y CantidadRecibida (decimal(10,2)).
+                var cantidad = Math.Round(recepcion?.CantidadRecibida ?? item.CantidadPedida, 2);
                 var nuevoCosto = recepcion?.PrecioCosto;
 
                 item.CantidadRecibida = cantidad;

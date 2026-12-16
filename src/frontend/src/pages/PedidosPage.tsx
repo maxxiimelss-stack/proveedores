@@ -94,7 +94,7 @@ export function PedidosPage() {
   async function copiar(pedido: Pedido) {
     const texto = crearMensajePedidoConCantidades(
       pedido.nombreProveedor,
-      pedido.items.map((i) => ({ cantidad: i.cantidadPedida, nombre: i.nombreProducto })),
+      pedido.items.map((i) => ({ cantidad: i.cantidadPedida, nombre: i.nombreProducto, unidad: i.unidad, nota: i.nota })),
     )
     if (await copiarAlPortapapeles(texto)) toast.exito('Mensaje copiado. Pegalo en el chat del proveedor.')
     else toast.error('No se pudo copiar al portapapeles.')

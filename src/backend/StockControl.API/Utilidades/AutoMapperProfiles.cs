@@ -21,7 +21,9 @@ namespace StockControl.API.Utilidades
                     opciones.MapFrom(dto => dto.EsContraBoleta!.Value);
                 });
 
-            CreateMap<ProductoCreacionDTO, Producto>();
+            // UnidadDefecto: "" o "  " se guarda como NULL (= unidades sueltas).
+            CreateMap<ProductoCreacionDTO, Producto>()
+                .ForMember(entidad => entidad.UnidadDefecto, opciones => opciones.MapFrom(dto => TextoOpcional(dto.UnidadDefecto)));
             CreateMap<Producto, ProductoDTO>()
                 .ForMember(dto => dto.NombreProveedor,
                     opciones => opciones.MapFrom(entidad => entidad.Proveedor.RazonSocial))
@@ -35,7 +37,10 @@ namespace StockControl.API.Utilidades
                 .ForMember(dto => dto.NombreProveedor,
                     opciones => opciones.MapFrom(entidad => entidad.Proveedor.RazonSocial));
             // Solo salida: los ítems se arman a mano en PedidosController.Armar (nombre y costo salen de la base).
-            CreateMap<PedidoItem, PedidoItemDTO>();
+            // UnidadProducto requiere .ThenInclude(i => i.Producto) en la consulta; si el producto se borró, queda null.
+            CreateMap<PedidoItem, PedidoItemDTO>()
+                .ForMember(dto => dto.UnidadProducto,
+                    opciones => opciones.MapFrom(entidad => entidad.Producto != null ? entidad.Producto.UnidadDefecto : null));
 
             // ---------- Cuenta corriente (Fase 3) ----------
             // Fecha se asigna en el controller (UtcNow si no viene), igual que en Pedido.

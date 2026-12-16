@@ -15,9 +15,9 @@ namespace StockControl.API.DTOs
     {
         public int PedidoItemId { get; set; }
 
-        // 0 = no llegó ese producto.
-        [Range(0, 100_000, ErrorMessage = "La cantidad recibida debe estar entre {1} y {2}.")]
-        public int CantidadRecibida { get; set; }
+        // Lo que ENTRA AL STOCK, en la unidad del producto. 0 = no llegó. Admite decimales (1,5 kg).
+        [Range(typeof(decimal), "0", "100000", ErrorMessage = "La cantidad recibida debe estar entre {1} y {2}.")]
+        public decimal CantidadRecibida { get; set; }
 
         // Opcional: solo si vino con otro costo. Actualiza también Producto.PrecioCosto.
         [Range(typeof(decimal), "0", "9999999999999999.99", ErrorMessage = "El costo no puede ser negativo.")]
