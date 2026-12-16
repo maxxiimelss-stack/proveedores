@@ -1,9 +1,11 @@
-// Formulario único para registrar una factura o un pago: los dos tienen la misma forma
-// (monto, fecha, texto libre y una referencia), solo cambian las etiquetas.
-// La página se encarga de convertir DatosMovimiento al DTO que corresponde (FacturaCreacion o PagoCreacion).
+// Formulario único para registrar una factura, un pago o una nota de crédito: los tres tienen la misma forma
+// (monto, fecha, texto libre y una referencia), solo cambian las etiquetas. En el pago, la referencia es el
+// medio de pago (Efectivo / Transferencia / Otro) y se elige con botones en vez de escribirse.
+// La página convierte DatosMovimiento al DTO que corresponde (FacturaCreacion, PagoCreacion o NotaCreditoCreacion).
 import { useState, type FormEvent } from 'react'
 import { obtenerMensajeError } from '../../services'
 import {
+  MEDIOS_PAGO,
   MOVIMIENTO_DESCRIPCION_MAX,
   MOVIMIENTO_MONTO_MINIMO,
   MOVIMIENTO_REFERENCIA_MAX,
@@ -12,6 +14,7 @@ import {
 import { desdeInputFechaHora } from '../../utils/fechas'
 import { erroresDeCampos, propsAccesibles } from '../../utils/formularios'
 import { Boton } from '../ui/Boton'
+import { PieFormulario } from '../ui/PieFormulario'
 import { Campo } from '../ui/Campo'
 import { CLASE_INPUT } from '../ui/estilos'
 import { AvisoError } from '../ui/Estados'
@@ -32,7 +35,7 @@ interface MovimientoFormProps {
 
 type Errores = Partial<Record<keyof DatosMovimiento, string>>
 
-/** Textos que cambian según sea factura o pago. */
+/** Textos que cambian según el tipo de movimiento. */
 const TEXTOS = {
   Factura: {
     etiquetaDescripcion: 'Descripción',
@@ -45,21 +48,26 @@ const TEXTOS = {
   Pago: {
     etiquetaDescripcion: 'Observación',
     placeholderDescripcion: 'Ej: Pago parcial de la factura 12345',
-    etiquetaReferencia: 'Método de pago',
-    placeholderReferencia: 'Ej: Transferencia',
+    etiquetaReferencia: 'Medio de pago',
+    placeholderReferencia: '',
     ayudaFecha: 'Fecha del pago. Si la dejás vacía se usa la fecha y hora actual.',
     botonGuardar: 'Registrar pago',
   },
+  NotaCredito: {
+    etiquetaDescripcion: 'Motivo',
+    placeholderDescripcion: 'Ej: Devolución de mercadería vencida',
+    etiquetaReferencia: 'N° de nota de crédito',
+    placeholderReferencia: 'Ej: NC-0001-00000123',
+    ayudaFecha: 'Fecha de la nota. Si la dejás vacía se usa la fecha y hora actual.',
+    botonGuardar: 'Registrar nota de crédito',
+  },
 } satisfies Record<TipoMovimiento, Record<string, string>>
-
-/** Sugerencias para el método de pago (se puede escribir cualquier otro). */
-const METODOS_PAGO = ['Efectivo', 'Transferencia', 'Cheque', 'Mercado Pago', 'Tarjeta']
 
 /** Monto con hasta 2 decimales (la columna es decimal(18,2)). */
 const MONTO_REGEX = /^\d+(\.\d{1,2})?$/
 
 /**
- * El backend devuelve los errores con el nombre de SU propiedad (observacion, metodoPago, numeroComprobante...).
+ * El backend devuelve los errores con el nombre de SU propiedad (observacion, metodoPago, motivo...).
  * Los traducimos a los nombres de este formulario para pintarlos debajo del input correcto.
  */
 function erroresDelBackend(error: unknown): Errores {
@@ -67,7 +75,7 @@ function erroresDelBackend(error: unknown): Errores {
   return {
     monto: porCampo.monto,
     fecha: porCampo.fecha,
-    descripcion: porCampo.descripcion ?? porCampo.observacion,
+    descripcion: porCampo.descripcion ?? porCampo.observacion ?? porCampo.motivo,
     referencia: porCampo.numeroComprobante ?? porCampo.metodoPago,
   }
 }
@@ -126,7 +134,7 @@ export function MovimientoForm({ tipo, onGuardar, onCancelar }: MovimientoFormPr
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
       <Campo etiqueta="Monto (ARS)" htmlFor="movimiento-monto" error={errores.monto}>
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-zinc-500">$</span>
+          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-texto-3">$</span>
           <input
             {...propsAccesibles('movimiento-monto', errores.monto)}
             className={`${CLASE_INPUT} pl-7`}
@@ -152,25 +160,45 @@ export function MovimientoForm({ tipo, onGuardar, onCancelar }: MovimientoFormPr
         />
       </Campo>
 
-      <Campo etiqueta={`${textos.etiquetaReferencia} (opcional)`} htmlFor="movimiento-referencia" error={errores.referencia}>
-        <input
-          {...propsAccesibles('movimiento-referencia', errores.referencia)}
-          className={CLASE_INPUT}
-          value={referencia}
-          maxLength={MOVIMIENTO_REFERENCIA_MAX}
-          onChange={(e) => setReferencia(e.target.value)}
-          placeholder={textos.placeholderReferencia}
-          list={tipo === 'Pago' ? 'metodos-pago' : undefined}
-          autoComplete="off"
-        />
-        {tipo === 'Pago' && (
-          <datalist id="metodos-pago">
-            {METODOS_PAGO.map((metodo) => (
-              <option key={metodo} value={metodo} />
-            ))}
-          </datalist>
-        )}
-      </Campo>
+      {tipo === 'Pago' ? (
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 text-[13px] font-medium text-texto-2">{textos.etiquetaReferencia} (opcional)</legend>
+          <div className="flex flex-wrap gap-2">
+            {MEDIOS_PAGO.map((medio) => {
+              const activo = referencia === medio
+              return (
+                <button
+                  key={medio}
+                  type="button"
+                  aria-pressed={activo}
+                  // Tocar el elegido lo destilda: el medio de pago es opcional.
+                  onClick={() => setReferencia(activo ? '' : medio)}
+                  className={`h-9 rounded-lg border px-3 text-sm font-medium transition-colors ${
+                    activo
+                      ? 'border-texto bg-elevated text-texto'
+                      : 'border-borde bg-surface text-texto-2 hover:border-borde-fuerte hover:text-texto'
+                  }`}
+                >
+                  {medio}
+                </button>
+              )
+            })}
+          </div>
+          {errores.referencia && <p className="text-xs text-peligro">{errores.referencia}</p>}
+        </fieldset>
+      ) : (
+        <Campo etiqueta={`${textos.etiquetaReferencia} (opcional)`} htmlFor="movimiento-referencia" error={errores.referencia}>
+          <input
+            {...propsAccesibles('movimiento-referencia', errores.referencia)}
+            className={CLASE_INPUT}
+            value={referencia}
+            maxLength={MOVIMIENTO_REFERENCIA_MAX}
+            onChange={(e) => setReferencia(e.target.value)}
+            placeholder={textos.placeholderReferencia}
+            autoComplete="off"
+          />
+        </Campo>
+      )}
 
       <Campo etiqueta={`${textos.etiquetaDescripcion} (opcional)`} htmlFor="movimiento-descripcion" error={errores.descripcion}>
         <input
@@ -185,14 +213,14 @@ export function MovimientoForm({ tipo, onGuardar, onCancelar }: MovimientoFormPr
 
       {errorGeneral && <AvisoError mensaje={errorGeneral} />}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <PieFormulario>
         <Boton variante="secundario" onClick={onCancelar} disabled={guardando}>
           Cancelar
         </Boton>
         <Boton type="submit" cargando={guardando}>
           {textos.botonGuardar}
         </Boton>
-      </div>
+      </PieFormulario>
     </form>
   )
 }

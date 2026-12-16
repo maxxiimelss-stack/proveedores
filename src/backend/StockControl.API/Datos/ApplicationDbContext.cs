@@ -32,6 +32,7 @@ namespace StockControl.API.Datos
         public DbSet<Usuario> Usuarios { get; set; }
         public DbSet<Factura> Facturas { get; set; }
         public DbSet<Pago> Pagos { get; set; }
+        public DbSet<NotaCredito> NotasCredito { get; set; }
         public DbSet<PedidoItem> PedidoItems { get; set; }
     }
 }

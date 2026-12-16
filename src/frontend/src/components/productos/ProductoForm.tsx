@@ -5,6 +5,7 @@ import { PRODUCTO_NOMBRE_MAX, UNIDAD_MAX, type Producto, type ProductoCreacion, 
 import { erroresDeCampos, propsAccesibles } from '../../utils/formularios'
 import { UNIDADES_COMUNES } from '../../utils/unidades'
 import { Boton } from '../ui/Boton'
+import { PieFormulario } from '../ui/PieFormulario'
 import { Campo } from '../ui/Campo'
 import { CLASE_INPUT } from '../ui/estilos'
 import { AvisoError } from '../ui/Estados'
@@ -189,14 +190,14 @@ export function ProductoForm({ inicial, proveedores, onGuardar, onCancelar }: Pr
 
       {errorGeneral && <AvisoError mensaje={errorGeneral} />}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <PieFormulario>
         <Boton variante="secundario" onClick={onCancelar} disabled={guardando}>
           Cancelar
         </Boton>
         <Boton type="submit" cargando={guardando}>
           {inicial ? 'Guardar cambios' : 'Crear producto'}
         </Boton>
-      </div>
+      </PieFormulario>
     </form>
   )
 }

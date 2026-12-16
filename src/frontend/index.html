@@ -4,8 +4,34 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#09090b" />
+    <!-- Color de la barra del navegador en el celu, uno por tema del sistema. -->
+    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
     <title>Control de Stock</title>
+    <!-- Plus Jakarta Sans (interfaz) + JetBrains Mono (cifras). preconnect = la conexión a Google Fonts
+         arranca antes de que el navegador lea el CSS; display=swap = se ve texto mientras carga la fuente. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    />
+    <!--
+      Aplica el tema ANTES de que se pinte nada (si esperáramos a React, la página parpadearía en claro
+      al recargar estando en oscuro). Misma lógica que src/hooks/useTema.ts: primero lo guardado en
+      localStorage y, si no hay nada guardado, lo que prefiere el sistema operativo.
+    -->
+    <script>
+      try {
+        var guardado = localStorage.getItem('tema')
+        var oscuro = guardado ? guardado === 'oscuro' : matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.classList.toggle('dark', oscuro)
+        // La barra del navegador del celu sigue al tema ELEGIDO, no solo al del sistema.
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+          m.setAttribute('content', oscuro ? '#09090b' : '#fafafa')
+        })
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

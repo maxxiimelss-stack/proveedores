@@ -1,10 +1,11 @@
 // Pantalla de Pedidos: arriba los pendientes de recibir; abajo el historial del más reciente al más antiguo,
 // agrupado por día (hora local). Desde acá se arma un pedido nuevo, se recibe la mercadería o se carga uno a mano.
-import { ClipboardList, PackagePlus, Plus, Truck } from 'lucide-react'
+import { ClipboardList, PackageOpen, PackagePlus, Plus, Truck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { PedidoFila } from '../components/pedidos/PedidoFila'
 import { PedidoForm } from '../components/pedidos/PedidoForm'
+import { RecepcionDirectaForm } from '../components/pedidos/RecepcionDirectaForm'
 import { RecepcionForm } from '../components/pedidos/RecepcionForm'
 import { Boton } from '../components/ui/Boton'
 import { ConfirmarDialog } from '../components/ui/ConfirmarDialog'
@@ -15,7 +16,7 @@ import { Modal } from '../components/ui/Modal'
 import { useApi } from '../hooks/useApi'
 import { useToast } from '../hooks/useToast'
 import { pedidosService, proveedoresService } from '../services'
-import type { Pedido, PedidoCreacion, RecepcionPedido } from '../types'
+import type { Pedido, PedidoCreacion, RecepcionDirecta, RecepcionPedido, RecepcionResultado } from '../types'
 import { claveDia } from '../utils/fechas'
 import { formatearDia, formatearMoneda } from '../utils/formato'
 import { compararTexto } from '../utils/texto'
@@ -41,8 +42,8 @@ function agruparPorDia(pedidos: Pedido[]): GrupoDia[] {
   return grupos
 }
 
-const CLASE_LISTA = 'divide-y divide-zinc-800/70 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900'
-const CLASE_TITULO_SECCION = 'mb-2.5 px-1 text-[11px] font-medium tracking-wider text-zinc-500 uppercase'
+const CLASE_LISTA = 'divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-surface'
+const CLASE_TITULO_SECCION = 'etiqueta mb-3 px-1'
 
 export function PedidosPage() {
   const toast = useToast()
@@ -51,6 +52,7 @@ export function PedidosPage() {
   const [formulario, setFormulario] = useState<EstadoFormulario>(null)
   const [aEliminar, setAEliminar] = useState<Pedido | null>(null)
   const [aRecibir, setARecibir] = useState<Pedido | null>(null)
+  const [recepcionDirecta, setRecepcionDirecta] = useState(false)
 
   // Pendientes: el más viejo primero (es el que hace más que esperamos).
   const pendientes = useMemo(
@@ -83,12 +85,32 @@ export function PedidosPage() {
     pedidos.recargar()
   }
 
+  /** Mensaje de éxito que cuenta qué pasó con la cuenta corriente, para que no haya sorpresas. */
+  function avisarRecepcion(nombreProveedor: string, resultado: RecepcionResultado) {
+    const total = formatearMoneda(resultado.montoTotal)
+    let detalle = 'el stock y los costos ya están actualizados.'
+    if (resultado.pagoId) detalle = `factura y pago por ${total} registrados (saldo de la compra en $ 0).`
+    else if (resultado.facturaId) detalle = `factura por ${total} registrada en la cuenta corriente.`
+    toast.exito(`Mercadería de ${nombreProveedor} recibida: ${detalle}`)
+  }
+
   async function recibir(recepcion: RecepcionPedido) {
     if (!aRecibir) return
-    await pedidosService.recibir(aRecibir.id, recepcion)
-    toast.exito(`Mercadería de ${aRecibir.nombreProveedor} recibida: el stock ya está actualizado.`)
+    const resultado = await pedidosService.recibir(aRecibir.id, recepcion)
+    avisarRecepcion(aRecibir.nombreProveedor, resultado)
     setARecibir(null)
     pedidos.recargar()
+    // Las métricas del mes de cada proveedor cambian con el monto real.
+    proveedores.recargar()
+  }
+
+  async function recibirDirecto(recepcion: RecepcionDirecta) {
+    const resultado = await pedidosService.recepcionDirecta(recepcion)
+    const nombre = proveedores.data?.find((p) => p.id === recepcion.proveedorId)?.razonSocial ?? 'el proveedor'
+    avisarRecepcion(nombre, resultado)
+    setRecepcionDirecta(false)
+    pedidos.recargar()
+    proveedores.recargar()
   }
 
   async function copiar(pedido: Pedido) {
@@ -166,6 +188,9 @@ export function PedidosPage() {
             <Boton variante="secundario" icono={Plus} onClick={() => setFormulario({})}>
               Cargar a mano
             </Boton>
+            <Boton variante="secundario" icono={PackageOpen} onClick={() => setRecepcionDirecta(true)}>
+              Recepción directa
+            </Boton>
             {linkArmar}
           </>
         }
@@ -177,6 +202,7 @@ export function PedidosPage() {
         abierto={formulario !== null}
         titulo={formulario?.pedido ? 'Editar pedido' : 'Cargar pedido a mano'}
         onCerrar={() => setFormulario(null)}
+        variante="panel"
       >
         {proveedores.error && !proveedores.data ? (
           <EstadoError mensaje={proveedores.error} onReintentar={proveedores.recargar} />
@@ -188,7 +214,7 @@ export function PedidosPage() {
             titulo="Primero cargá un proveedor"
             descripcion="Cada pedido se le hace a un proveedor."
             accion={
-              <Link to="/proveedores" className="text-sm font-medium text-marca-400 transition-colors hover:text-marca-300">
+              <Link to="/proveedores" className="text-sm font-medium text-acento-texto transition-colors hover:text-acento-hover">
                 Ir a Proveedores
               </Link>
             }
@@ -203,8 +229,40 @@ export function PedidosPage() {
         )}
       </Modal>
 
-      <Modal abierto={aRecibir !== null} titulo={`Recibir mercadería · ${aRecibir?.nombreProveedor ?? ''}`} onCerrar={() => setARecibir(null)}>
-        {aRecibir && <RecepcionForm pedido={aRecibir} onConfirmar={recibir} onCancelar={() => setARecibir(null)} />}
+      <Modal
+        abierto={aRecibir !== null}
+        ancho="lg"
+        titulo={`Recibir mercadería · ${aRecibir?.nombreProveedor ?? ''}`}
+        onCerrar={() => setARecibir(null)}
+      >
+        {aRecibir &&
+          (proveedores.error && !proveedores.data ? (
+            <EstadoError mensaje={proveedores.error} onReintentar={proveedores.recargar} />
+          ) : !proveedores.data ? (
+            // Esperamos al proveedor para precargar bien IVA, descuento y "contra boleta".
+            <EstadoCargando texto="Cargando proveedor..." />
+          ) : (
+            <RecepcionForm
+              pedido={aRecibir}
+              proveedor={proveedores.data.find((p) => p.id === aRecibir.proveedorId)}
+              onConfirmar={recibir}
+              onCancelar={() => setARecibir(null)}
+            />
+          ))}
+      </Modal>
+
+      <Modal abierto={recepcionDirecta} ancho="lg" titulo="Recepción directa (sin pedido)" onCerrar={() => setRecepcionDirecta(false)}>
+        {proveedores.error && !proveedores.data ? (
+          <EstadoError mensaje={proveedores.error} onReintentar={proveedores.recargar} />
+        ) : !proveedores.data ? (
+          <EstadoCargando texto="Cargando proveedores..." />
+        ) : (
+          <RecepcionDirectaForm
+            proveedores={proveedores.data}
+            onConfirmar={recibirDirecto}
+            onCancelar={() => setRecepcionDirecta(false)}
+          />
+        )}
       </Modal>
 
       <ConfirmarDialog
@@ -213,11 +271,11 @@ export function PedidosPage() {
         mensaje={
           aEliminar && (
             <>
-              ¿Eliminar el pedido de <strong className="font-medium text-zinc-100">{aEliminar.nombreProveedor}</strong> por{' '}
-              <strong className="font-medium text-zinc-100">{formatearMoneda(aEliminar.montoTotal)}</strong>? Se borra
+              ¿Eliminar el pedido de <strong className="font-medium text-texto">{aEliminar.nombreProveedor}</strong> por{' '}
+              <strong className="font-medium text-texto">{formatearMoneda(aEliminar.montoTotal)}</strong>? Se borra
               definitivamente y deja de contar en las métricas del mes.
               {aEliminar.estado === 'Recibido' && aEliminar.items.length > 0 && (
-                <> El stock que sumó al recibirlo <strong className="font-medium text-zinc-100">no</strong> se descuenta.</>
+                <> El stock que sumó al recibirlo <strong className="font-medium text-texto">no</strong> se descuenta.</>
               )}
             </>
           )

@@ -51,12 +51,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               role={toast.tipo === 'error' ? 'alert' : 'status'}
-              className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-zinc-900 px-4 py-3 text-sm text-zinc-100 shadow-xl shadow-black/40 ${
-                toast.tipo === 'exito' ? 'border-zinc-800' : 'border-red-500/30'
+              className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-surface px-4 py-3 text-sm text-texto shadow-xl shadow-sombra ${
+                toast.tipo === 'exito' ? 'border-borde' : 'border-peligro/30'
               }`}
             >
               <Icono
-                className={`mt-0.5 size-4 shrink-0 ${toast.tipo === 'exito' ? 'text-emerald-400' : 'text-red-400'}`}
+                className={`mt-0.5 size-4 shrink-0 ${toast.tipo === 'exito' ? 'text-exito' : 'text-peligro'}`}
                 aria-hidden
               />
               <p className="flex-1">{toast.mensaje}</p>
@@ -64,7 +64,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => cerrar(toast.id)}
                 aria-label="Cerrar aviso"
-                className="-mr-1 rounded p-0.5 text-zinc-500 transition-colors hover:text-zinc-200"
+                className="-mr-1 rounded p-0.5 text-texto-3 transition-colors hover:text-texto"
               >
                 <X className="size-4" aria-hidden />
               </button>

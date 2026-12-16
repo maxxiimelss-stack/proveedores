@@ -39,6 +39,8 @@ if (!EF.IsDesignTime && Encoding.UTF8.GetByteCount(opcionesJwt.Clave) < 32)
 }
 builder.Services.Configure<OpcionesJwt>(builder.Configuration.GetSection(OpcionesJwt.Seccion));
 builder.Services.AddSingleton<ServicioTokens>();
+// Sin estado (solo lee archivos y arma planes): una sola instancia para toda la app.
+builder.Services.AddSingleton<StockControl.API.Importacion.ExcelImportService>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

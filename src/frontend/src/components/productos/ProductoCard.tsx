@@ -5,7 +5,7 @@ import { formatearMoneda } from '../../utils/formato'
 import { crearLinkWhatsApp, crearMensajePedido } from '../../utils/whatsapp'
 import { Boton } from '../ui/Boton'
 import { clasesBoton } from '../ui/estilos'
-import { esBajoStock } from '../../utils/stock'
+import { estadoStock } from '../../utils/stock'
 import { BadgeStock } from './BadgeStock'
 
 interface ProductoCardProps {
@@ -15,36 +15,46 @@ interface ProductoCardProps {
   onCambiarStock: (delta: 1 | -1) => void
   onEditar: () => void
   onEliminar: () => void
+  /** El usuario filtró por "stock 0": el 0 sin mínimo también se marca como alerta. */
+  stockCeroEsAlerta?: boolean
 }
 
-export function ProductoCard({ producto, actualizandoStock, onCambiarStock, onEditar, onEliminar }: ProductoCardProps) {
-  const bajo = esBajoStock(producto)
+export function ProductoCard({
+  producto,
+  actualizandoStock,
+  onCambiarStock,
+  onEditar,
+  onEliminar,
+  stockCeroEsAlerta = false,
+}: ProductoCardProps) {
+  const estado = estadoStock(producto, stockCeroEsAlerta)
+  const borde = estado === 'sinStock' ? 'border-peligro/30' : estado === 'bajo' ? 'border-aviso/30' : 'border-borde hover:border-borde-fuerte'
   const botonStock =
-    'grid size-9 place-items-center text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:pointer-events-none disabled:opacity-30'
+    'grid size-9 place-items-center text-texto-2 transition-colors hover:bg-elevated hover:text-texto disabled:cursor-not-allowed disabled:opacity-30'
 
   return (
-    <li className={`rounded-xl border bg-zinc-900 p-4 transition-colors ${bajo ? 'border-red-500/30' : 'border-zinc-800 hover:border-zinc-700'}`}>
+    <li className={`sombra-tarjeta rounded-xl border bg-surface p-5 transition-colors ${borde}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium text-zinc-100">{producto.nombre}</p>
-          <p className="mt-0.5 truncate text-[13px] text-zinc-500">{producto.nombreProveedor}</p>
-          <p className="mt-1 text-[13px] tabular-nums">
+          <p className="font-medium text-texto">{producto.nombre}</p>
+          <p className="mt-0.5 truncate text-[13px] text-texto-3">{producto.nombreProveedor}</p>
+          <p className="mt-1.5 text-[13px]">
             {producto.precioCosto > 0 ? (
               <>
-                <span className="text-zinc-500">Costo </span>
-                <span className="font-medium text-marca-400">{formatearMoneda(producto.precioCosto)}</span>
+                <span className="text-texto-3">Costo </span>
+                <span className="cifra text-texto">{formatearMoneda(producto.precioCosto)}</span>
               </>
             ) : (
-              <span className="text-zinc-600">Sin costo cargado</span>
+              <span className="text-texto-3">Sin costo cargado</span>
             )}
           </p>
         </div>
-        <BadgeStock producto={producto} />
+        <BadgeStock producto={producto} stockCeroEsAlerta={stockCeroEsAlerta} />
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex items-center overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
+          <div className="flex items-center overflow-hidden rounded-lg border border-borde bg-app">
             <button
               type="button"
               className={botonStock}
@@ -58,7 +68,7 @@ export function ProductoCard({ producto, actualizandoStock, onCambiarStock, onEd
             <span
               aria-live="polite"
               aria-label={`Stock actual: ${formatearCantidad(producto.stockActual)} ${producto.unidadDefecto ?? ''}`}
-              className={`min-w-11 px-1.5 border-x border-zinc-800 text-center text-sm leading-9 font-semibold text-zinc-50 tabular-nums transition-opacity ${actualizandoStock ? 'opacity-40' : ''}`}
+              className={`cifra min-w-11 border-x border-borde px-1.5 text-center text-sm leading-9 text-texto transition-opacity ${actualizandoStock ? 'opacity-40' : ''}`}
             >
               {formatearCantidad(producto.stockActual)}
             </span>
@@ -72,7 +82,7 @@ export function ProductoCard({ producto, actualizandoStock, onCambiarStock, onEd
               <Plus className="size-4" aria-hidden />
             </button>
           </div>
-          <span className="text-xs text-zinc-500 tabular-nums">mín. {formatearCantidad(producto.stockMinimo)}{producto.unidadDefecto && ` ${producto.unidadDefecto}`}</span>
+          <span className="text-xs text-texto-3 tabular-nums">mín. {formatearCantidad(producto.stockMinimo)}{producto.unidadDefecto && ` ${producto.unidadDefecto}`}</span>
         </div>
 
         <div className="flex items-center gap-1">

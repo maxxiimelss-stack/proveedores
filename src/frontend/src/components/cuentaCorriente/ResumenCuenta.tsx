@@ -1,36 +1,40 @@
-// Las tres cifras de la cuenta corriente: facturado, pagado y saldo. Todas vienen calculadas del backend.
+// Las cifras de la cuenta corriente: facturado, pagado, notas de crédito y saldo. Todas vienen calculadas
+// del backend (Saldo = Facturado − Pagado − Notas de crédito): el front NO recalcula, solo muestra.
 import type { CuentaCorriente } from '../../types'
 import { formatearMoneda } from '../../utils/formato'
+import { clasesBadge } from '../ui/estilos'
 
-/** El saldo cambia de etiqueta y color según su signo: así se entiende de un vistazo si debemos o no. */
+/**
+ * El monto va SIEMPRE en el color de texto principal (nada de cifras en rojo): el estado lo cuenta
+ * una pill discreta al lado. Así la cifra se lee limpia y el color no grita.
+ */
 function describirSaldo(saldo: number) {
-  if (saldo > 0) return { etiqueta: 'Saldo pendiente', clase: 'text-marca-400', valor: saldo }
-  if (saldo < 0) return { etiqueta: 'Saldo a favor', clase: 'text-emerald-400', valor: -saldo }
-  return { etiqueta: 'Saldo', clase: 'text-zinc-50', valor: 0, detalle: 'Al día' }
+  if (saldo > 0) return { etiqueta: 'Saldo pendiente', valor: saldo, pill: { tono: 'peligro', texto: 'Deuda' } } as const
+  if (saldo < 0) return { etiqueta: 'Saldo a favor', valor: -saldo, pill: { tono: 'exito', texto: 'A favor' } } as const
+  return { etiqueta: 'Saldo', valor: 0, pill: { tono: 'exito', texto: 'Al día' } } as const
 }
 
 export function ResumenCuenta({ cuenta }: { cuenta: CuentaCorriente }) {
   const saldo = describirSaldo(cuenta.saldo)
+  const cifras = [
+    { etiqueta: 'Total facturado', valor: cuenta.totalFacturado },
+    { etiqueta: 'Total pagado', valor: cuenta.totalPagado },
+    { etiqueta: 'Notas de crédito', valor: cuenta.totalNotasCredito },
+  ]
 
   return (
-    <dl className="grid grid-cols-1 divide-y divide-zinc-800 rounded-xl border border-zinc-800 bg-zinc-900 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-      <div className="px-4 py-3.5">
-        <dt className="text-xs text-zinc-500">Total facturado</dt>
-        <dd className="mt-0.5 truncate text-lg font-semibold tracking-tight text-zinc-50 tabular-nums">
-          {formatearMoneda(cuenta.totalFacturado)}
-        </dd>
-      </div>
-      <div className="px-4 py-3.5">
-        <dt className="text-xs text-zinc-500">Total pagado</dt>
-        <dd className="mt-0.5 truncate text-lg font-semibold tracking-tight text-zinc-50 tabular-nums">
-          {formatearMoneda(cuenta.totalPagado)}
-        </dd>
-      </div>
-      <div className="px-4 py-3.5">
-        <dt className="text-xs text-zinc-500">{saldo.etiqueta}</dt>
-        <dd className={`mt-0.5 truncate text-2xl font-semibold tracking-tight tabular-nums ${saldo.clase}`}>
-          {formatearMoneda(saldo.valor)}
-          {saldo.detalle && <span className="ml-2 text-xs font-medium text-zinc-500">{saldo.detalle}</span>}
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-borde bg-borde sombra-tarjeta lg:grid-cols-4">
+      {cifras.map((c) => (
+        <div key={c.etiqueta} className="bg-surface px-4 py-3.5">
+          <dt className="text-xs text-texto-3">{c.etiqueta}</dt>
+          <dd className="cifra mt-1 truncate text-lg font-medium text-texto">{formatearMoneda(c.valor)}</dd>
+        </div>
+      ))}
+      <div className="bg-surface px-4 py-3.5">
+        <dt className="text-xs text-texto-3">{saldo.etiqueta}</dt>
+        <dd className="mt-1 flex items-center gap-2.5 text-2xl font-medium text-texto">
+          <span className="cifra truncate">{formatearMoneda(saldo.valor)}</span>
+          <span className={clasesBadge(saldo.pill.tono)}>{saldo.pill.texto}</span>
         </dd>
       </div>
     </dl>

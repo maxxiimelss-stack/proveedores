@@ -55,15 +55,61 @@ export interface PedidoArmadoCreacion {
   }[]
 }
 
+/** Alícuotas de IVA admitidas en la recepción (CalculadoraCosto.AlicuotasIva en C#). */
+export const ALICUOTAS_IVA = [0, 10.5, 21] as const
+export type AlicuotaIva = (typeof ALICUOTAS_IVA)[number]
+
+/** "Registrar factura en Cuenta Corriente por este total" (RegistroCuentaCorrienteDTO). */
+export interface RegistroCuentaCorriente {
+  registrarFactura: boolean
+  numeroComprobante?: string
+  /** ISO en UTC. Sin fecha = ahora. */
+  fecha?: string
+  /** "Ya abonado / contra boleta": registra también el pago por el mismo importe (saldo de la compra = 0). */
+  yaAbonado: boolean
+  /** Obligatorio si yaAbonado. */
+  medioPago?: 'Efectivo' | 'Transferencia'
+}
+
+/** Lo común a las dos recepciones (RecepcionBaseDTO). */
+interface RecepcionBase {
+  ivaPorcentaje: AlicuotaIva
+  /** 0 a 100. */
+  descuentoPorcentaje: number
+  cuentaCorriente?: RegistroCuentaCorriente
+}
+
 /** Body de POST /api/pedidos/{id}/recibir (RecepcionPedidoDTO). */
-export interface RecepcionPedido {
+export interface RecepcionPedido extends RecepcionBase {
   items: {
     pedidoItemId: number
     /** Lo que entra al stock, en la unidad del producto. 0 = no llegó. Admite decimales. */
     cantidadRecibida: number
-    /** Solo si vino con otro costo: también actualiza el PrecioCosto del producto. */
-    precioCosto?: number
+    /** Precio unitario del remito. Si va, el backend calcula el costo real (IVA y descuento) y actualiza el producto. */
+    precioPapel?: number
   }[]
+}
+
+/** Body de POST /api/pedidos/recepcion-directa (RecepcionDirectaDTO): boleta sin pedido previo. */
+export interface RecepcionDirecta extends RecepcionBase {
+  proveedorId: number
+  items: {
+    productoId: number
+    /** Mayor a 0, en la unidad del producto. */
+    cantidad: number
+    precioPapel?: number
+  }[]
+}
+
+/** Respuesta de las dos recepciones (RecepcionResultadoDTO). */
+export interface RecepcionResultado {
+  pedidoId: number
+  /** Costo real total de lo recibido. */
+  montoTotal: number
+  /** null si no se registró factura. */
+  facturaId: number | null
+  /** null si no se marcó "ya abonado". */
+  pagoId: number | null
 }
 
 /** Límites del backend para cada ítem. */

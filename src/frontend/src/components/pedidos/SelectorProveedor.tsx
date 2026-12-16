@@ -20,10 +20,10 @@ export function SelectorProveedor({ proveedores, seleccionado, onElegir }: Selec
   if (seleccionado) {
     return (
       <div className={`${CLASE_TARJETA} flex items-center gap-3 px-4 py-3`}>
-        <Truck className="size-4 shrink-0 text-marca-400" aria-hidden />
+        <Truck className="size-4 shrink-0 text-texto-3" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-zinc-100">{seleccionado.razonSocial}</p>
-          <p className="text-xs text-zinc-500 tabular-nums">+{seleccionado.telefono}</p>
+          <p className="truncate text-sm font-medium text-texto">{seleccionado.razonSocial}</p>
+          <p className="text-xs text-texto-3 tabular-nums">+{seleccionado.telefono}</p>
         </div>
         <Boton variante="secundario" onClick={() => onElegir(null)}>
           Cambiar
@@ -47,23 +47,23 @@ export function SelectorProveedor({ proveedores, seleccionado, onElegir }: Selec
         autoFocus
       />
       {visibles.length === 0 ? (
-        <p className="px-1 py-3 text-sm text-zinc-500">Ningún proveedor coincide con "{busqueda.trim()}".</p>
+        <p className="px-1 py-3 text-sm text-texto-3">Ningún proveedor coincide con "{busqueda.trim()}".</p>
       ) : (
-        <ul className={`${CLASE_TARJETA} max-h-80 divide-y divide-zinc-800/70 overflow-y-auto sm:max-w-md`}>
+        <ul className={`${CLASE_TARJETA} max-h-80 divide-y divide-borde overflow-y-auto sm:max-w-md`}>
           {visibles.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
                 onClick={() => onElegir(p.id)}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-800/60 focus-visible:bg-zinc-800/60 focus-visible:outline-none"
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-none"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-zinc-100">{p.razonSocial}</span>
-                  <span className="mt-0.5 flex items-center gap-1 text-xs text-zinc-500 tabular-nums">
+                  <span className="block truncate text-sm font-medium text-texto">{p.razonSocial}</span>
+                  <span className="mt-0.5 flex items-center gap-1 text-xs text-texto-3 tabular-nums">
                     <Phone className="size-3" aria-hidden />+{p.telefono}
                   </span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-zinc-600" aria-hidden />
+                <ChevronRight className="size-4 shrink-0 text-texto-3" aria-hidden />
               </button>
             </li>
           ))}

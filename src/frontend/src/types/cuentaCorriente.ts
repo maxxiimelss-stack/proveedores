@@ -1,19 +1,19 @@
 // Espejo de los DTOs de Cuenta Corriente del backend (StockControl.API/DTOs).
 
 /** Valores de MovimientoCuentaCorrienteDTO.Tipo (TiposMovimiento en C#). */
-export type TipoMovimiento = 'Factura' | 'Pago'
+export type TipoMovimiento = 'Factura' | 'Pago' | 'NotaCredito'
 
-/** Una línea del historial: una factura o un pago con la misma forma (MovimientoCuentaCorrienteDTO). */
+/** Una línea del historial: factura, pago o nota de crédito con la misma forma (MovimientoCuentaCorrienteDTO). */
 export interface MovimientoCuentaCorriente {
-  /** Id de la factura o del pago. Ojo: una factura y un pago pueden tener el mismo id → la key es tipo + id. */
+  /** Id en su tabla. Ojo: una factura y un pago pueden tener el mismo id → la key es tipo + id. */
   id: number
   tipo: TipoMovimiento
   /** ISO en UTC (el servicio la normaliza con "Z"). */
   fecha: string
   monto: number
-  /** Descripción de la factura u observación del pago. */
+  /** Descripción de la factura, observación del pago o motivo de la nota de crédito. */
   descripcion: string | null
-  /** N° de comprobante (factura) o método de pago (pago). */
+  /** N° de comprobante (factura / nota de crédito) o medio de pago (pago). */
   referencia: string | null
   anulado: boolean
   fechaAnulacion: string | null
@@ -26,8 +26,11 @@ export interface CuentaCorriente {
   proveedorId: number
   razonSocial: string
   totalFacturado: number
+  /** Solo plata que salió de verdad (pagos). */
   totalPagado: number
-  /** totalFacturado − totalPagado. Positivo = le debemos; negativo = saldo a favor nuestro. */
+  /** Notas de crédito / ajustes: restan deuda pero no son pagos. */
+  totalNotasCredito: number
+  /** totalFacturado − totalPagado − totalNotasCredito. Positivo = le debemos; negativo = saldo a favor nuestro. */
   saldo: number
   /** Del más antiguo al más reciente. */
   movimientos: MovimientoCuentaCorriente[]
@@ -43,12 +46,24 @@ export interface FacturaCreacion {
   numeroComprobante?: string
 }
 
+/** Medios de pago admitidos (MediosPago en C#). */
+export const MEDIOS_PAGO = ['Efectivo', 'Transferencia', 'Otro'] as const
+export type MedioPago = (typeof MEDIOS_PAGO)[number]
+
 /** Body de POST .../cuenta-corriente/pagos (PagoCreacionDTO). */
 export interface PagoCreacion {
   monto: number
   fecha?: string
   observacion?: string
-  metodoPago?: string
+  metodoPago?: MedioPago
+}
+
+/** Body de POST .../cuenta-corriente/notas-credito (NotaCreditoCreacionDTO). */
+export interface NotaCreditoCreacion {
+  monto: number
+  fecha?: string
+  motivo?: string
+  numeroComprobante?: string
 }
 
 /** Límites de validación del backend, para reusarlos en los formularios. */

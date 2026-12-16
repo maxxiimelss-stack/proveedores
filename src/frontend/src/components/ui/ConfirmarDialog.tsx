@@ -41,7 +41,7 @@ function Contenido({ mensaje, textoConfirmar, onConfirmar, onCerrar }: Omit<Conf
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="text-sm leading-relaxed text-zinc-400">{mensaje}</div>
+      <div className="text-sm leading-relaxed text-texto-2">{mensaje}</div>
       {error && <AvisoError mensaje={error} />}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Boton variante="secundario" onClick={onCerrar} disabled={procesando}>

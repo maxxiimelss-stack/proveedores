@@ -141,7 +141,9 @@ namespace StockControl.API.Controllers
         {
             var productos = await context.Productos
                 .Include(p => p.Proveedor)
-                .Where(p => p.Proveedor.Activo && p.StockActual <= p.StockMinimo)
+                // Solo los que tienen un mínimo configurado: un producto con mínimo 0 y stock 0 no es una alerta
+                // (es "sin configurar"), si no la pantalla de Inicio se llena de rojo con productos que nadie controla.
+                .Where(p => p.Proveedor.Activo && p.StockMinimo > 0 && p.StockActual <= p.StockMinimo)
                 .ToListAsync();
 
             return mapper.Map<IEnumerable<ProductoDTO>>(productos);

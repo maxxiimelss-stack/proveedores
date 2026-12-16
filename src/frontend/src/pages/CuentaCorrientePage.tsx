@@ -1,7 +1,7 @@
 // Pantalla de Cuenta Corriente de UN proveedor (/proveedores/:id/cuenta-corriente):
-// resumen del saldo, historial de facturas y pagos, y alta / anulación de movimientos.
+// resumen del saldo, historial de facturas, pagos y notas de crédito, y alta / anulación de movimientos.
 // Es una página "de detalle" (como un GET /api/proveedores/{id}) a la que se llega desde la tarjeta del proveedor.
-import { ArrowLeft, Banknote, FilePlus, ReceiptText } from 'lucide-react'
+import { ArrowLeft, Banknote, FileMinus, FilePlus, ReceiptText } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { MovimientoForm, type DatosMovimiento } from '../components/cuentaCorriente/MovimientoForm'
@@ -15,8 +15,20 @@ import { Modal } from '../components/ui/Modal'
 import { useApi } from '../hooks/useApi'
 import { useToast } from '../hooks/useToast'
 import { cuentaCorrienteService } from '../services'
-import type { MovimientoCuentaCorriente, TipoMovimiento } from '../types'
+import type { MedioPago, MovimientoCuentaCorriente, TipoMovimiento } from '../types'
 import { formatearMoneda } from '../utils/formato'
+
+/** Textos por tipo de movimiento (género incluido: "la factura" / "el pago"). */
+const TEXTOS: Record<TipoMovimiento, { tituloAlta: string; conArticulo: string; registrado: string; anulado: string }> = {
+  Factura: { tituloAlta: 'Nueva factura', conArticulo: 'la factura', registrado: 'Factura registrada', anulado: 'La factura se anuló.' },
+  Pago: { tituloAlta: 'Registrar pago', conArticulo: 'el pago', registrado: 'Pago registrado', anulado: 'El pago se anuló.' },
+  NotaCredito: {
+    tituloAlta: 'Nota de crédito / ajuste',
+    conArticulo: 'la nota de crédito',
+    registrado: 'Nota de crédito registrada',
+    anulado: 'La nota de crédito se anuló.',
+  },
+}
 
 export function CuentaCorrientePage() {
   const { id } = useParams()
@@ -36,6 +48,7 @@ export function CuentaCorrientePage() {
   const movimientos = useMemo(() => [...(cuenta.data?.movimientos ?? [])].reverse(), [cuenta.data])
 
   async function guardar(datos: DatosMovimiento) {
+    if (!formulario) return
     if (formulario === 'Factura') {
       await cuentaCorrienteService.registrarFactura(proveedorId, {
         monto: datos.monto,
@@ -43,16 +56,23 @@ export function CuentaCorrientePage() {
         descripcion: datos.descripcion,
         numeroComprobante: datos.referencia,
       })
-      toast.exito(`Factura de ${formatearMoneda(datos.monto)} registrada.`)
-    } else {
+    } else if (formulario === 'Pago') {
       await cuentaCorrienteService.registrarPago(proveedorId, {
         monto: datos.monto,
         fecha: datos.fecha,
         observacion: datos.descripcion,
-        metodoPago: datos.referencia,
+        // MovimientoForm solo deja elegir uno de MEDIOS_PAGO (o ninguno) para los pagos.
+        metodoPago: datos.referencia as MedioPago | undefined,
       })
-      toast.exito(`Pago de ${formatearMoneda(datos.monto)} registrado.`)
+    } else {
+      await cuentaCorrienteService.registrarNotaCredito(proveedorId, {
+        monto: datos.monto,
+        fecha: datos.fecha,
+        motivo: datos.descripcion,
+        numeroComprobante: datos.referencia,
+      })
     }
+    toast.exito(`${TEXTOS[formulario].registrado}: ${formatearMoneda(datos.monto)}.`)
     setFormulario(null)
     // Se recarga todo desde el backend: el saldo es la única fuente de verdad, no lo recalculamos en el front.
     cuenta.recargar()
@@ -60,9 +80,8 @@ export function CuentaCorrientePage() {
 
   async function anular() {
     if (!aAnular) return
-    if (aAnular.tipo === 'Factura') await cuentaCorrienteService.anularFactura(proveedorId, aAnular.id)
-    else await cuentaCorrienteService.anularPago(proveedorId, aAnular.id)
-    toast.exito(aAnular.tipo === 'Factura' ? 'La factura se anuló.' : 'El pago se anuló.')
+    await cuentaCorrienteService.anular(proveedorId, aAnular.tipo, aAnular.id)
+    toast.exito(TEXTOS[aAnular.tipo].anulado)
     setAAnular(null)
     cuenta.recargar()
   }
@@ -70,7 +89,7 @@ export function CuentaCorrientePage() {
   const volver = (
     <Link
       to="/proveedores"
-      className="mb-4 inline-flex items-center gap-1.5 text-sm text-zinc-400 transition-colors hover:text-zinc-100"
+      className="mb-4 inline-flex items-center gap-1.5 text-sm text-texto-2 transition-colors hover:text-texto"
     >
       <ArrowLeft className="size-4" aria-hidden />
       Proveedores
@@ -97,19 +116,19 @@ export function CuentaCorrientePage() {
         <ResumenCuenta cuenta={cuenta.data} />
 
         <section aria-labelledby="titulo-historial">
-          <h2 id="titulo-historial" className="mb-2.5 px-1 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
+          <h2 id="titulo-historial" className="etiqueta mb-3 px-1">
             Historial
           </h2>
           {movimientos.length === 0 ? (
             <EstadoVacio
               icono={ReceiptText}
               titulo="Sin movimientos todavía"
-              descripcion="Cargá las facturas del proveedor y los pagos que le hagas: el saldo se calcula solo."
+              descripcion="Cargá las facturas del proveedor, los pagos que le hagas y las notas de crédito: el saldo se calcula solo."
             />
           ) : (
-            <ul className="divide-y divide-zinc-800/70 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
+            <ul className="divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-surface sombra-tarjeta">
               {movimientos.map((movimiento) => (
-                // Factura 3 y Pago 3 pueden convivir: la key combina tipo e id.
+                // Factura 3, Pago 3 y Nota de crédito 3 pueden convivir: la key combina tipo e id.
                 <MovimientoItem
                   key={`${movimiento.tipo}-${movimiento.id}`}
                   movimiento={movimiento}
@@ -125,6 +144,9 @@ export function CuentaCorrientePage() {
 
   const acciones = cuenta.data && (
     <>
+      <Boton variante="secundario" icono={FileMinus} onClick={() => setFormulario('NotaCredito')}>
+        Nota de crédito
+      </Boton>
       <Boton variante="secundario" icono={Banknote} onClick={() => setFormulario('Pago')}>
         Registrar pago
       </Boton>
@@ -141,22 +163,27 @@ export function CuentaCorrientePage() {
 
       {contenido}
 
-      <Modal
-        abierto={formulario !== null}
-        titulo={formulario === 'Factura' ? 'Nueva factura' : 'Registrar pago'}
-        onCerrar={() => setFormulario(null)}
-      >
-        {formulario && <MovimientoForm tipo={formulario} onGuardar={guardar} onCancelar={() => setFormulario(null)} />}
+      <Modal abierto={formulario !== null} titulo={formulario ? TEXTOS[formulario].tituloAlta : ''} onCerrar={() => setFormulario(null)} variante="panel">
+        {formulario && (
+          <>
+            {formulario === 'NotaCredito' && (
+              <p className="mb-4 text-sm text-texto-2">
+                Resta del saldo como un pago, pero queda registrada aparte: no cuenta como plata que salió.
+              </p>
+            )}
+            <MovimientoForm tipo={formulario} onGuardar={guardar} onCancelar={() => setFormulario(null)} />
+          </>
+        )}
       </Modal>
 
       <ConfirmarDialog
         abierto={aAnular !== null}
-        titulo={aAnular?.tipo === 'Factura' ? 'Anular factura' : 'Anular pago'}
+        titulo={aAnular ? `Anular ${TEXTOS[aAnular.tipo].conArticulo.split(' ').slice(1).join(' ')}` : ''}
         mensaje={
           aAnular && (
             <>
-              ¿Anular {aAnular.tipo === 'Factura' ? 'la factura' : 'el pago'} de{' '}
-              <strong className="font-medium text-zinc-100">{formatearMoneda(aAnular.monto)}</strong>? Va a seguir
+              ¿Anular {TEXTOS[aAnular.tipo].conArticulo} de{' '}
+              <strong className="font-medium text-texto">{formatearMoneda(aAnular.monto)}</strong>? Va a seguir
               apareciendo tachado en el historial, pero deja de contar para el saldo. No se puede deshacer.
             </>
           )

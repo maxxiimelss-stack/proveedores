@@ -1,19 +1,26 @@
-// "Recibir mercadería": por cada producto del pedido, cuánto ENTRA AL STOCK (en la unidad del producto)
-// y, si cambió, a qué costo. Viene precargado con lo pedido: en el caso normal es un solo click.
+// "Recibir mercadería" de un pedido: por cada producto, cuánto ENTRA AL STOCK (en la unidad del producto)
+// y, opcionalmente, el precio unitario que figura en el remito. Con IVA y descuento (precargados del
+// proveedor) se calcula en vivo el COSTO FINAL REAL, que es el que se guarda en el producto.
+// Viene precargado con lo pedido: en el caso normal es un solo click.
 // Excepción: si se pidió en otra unidad (ej: 2 cajas de un producto que se cuenta en kg), el campo
 // arranca vacío y es obligatorio, para no sumar "2" kg por error.
 import { useState, type FormEvent } from 'react'
 import { obtenerMensajeError } from '../../services'
-import type { Pedido, RecepcionPedido } from '../../types'
+import type { Pedido, Proveedor, RecepcionPedido } from '../../types'
 import { cantidadComoTexto, formatearCantidad, parsearCantidad } from '../../utils/cantidades'
+import { costoReal, parsearPorcentaje, parsearPrecio, redondearMoneda } from '../../utils/costos'
 import { formatearMoneda } from '../../utils/formato'
 import { sonEquivalentes } from '../../utils/unidades'
 import { Boton } from '../ui/Boton'
 import { CLASE_INPUT } from '../ui/estilos'
 import { AvisoError } from '../ui/Estados'
+import { armarOpciones, opcionesIniciales, type OpcionesRecepcion } from '../../utils/opcionesRecepcion'
+import { PanelCuentaCorriente, PanelImpuestos } from './OpcionesRecepcion'
 
 interface RecepcionFormProps {
   pedido: Pedido
+  /** Para precargar IVA, descuento y "contra boleta". */
+  proveedor: Proveedor | undefined
   onConfirmar: (recepcion: RecepcionPedido) => Promise<void>
   onCancelar: () => void
 }
@@ -28,19 +35,15 @@ interface FilaRecepcion {
   unidadStock: string | null
   /** true si hay que convertir (pedido en cajas, stock en kg). */
   convertir: boolean
-  costoOriginal: number
+  /** Costo actual del ítem: se mantiene si no se carga precio de remito. */
+  costoActual: number
   // Strings porque es lo que manejan los <input>.
   cantidad: string
-  costo: string
+  /** Precio unitario del remito. Vacío = mantener el costo actual. */
+  precioPapel: string
 }
 
-/** Costo con hasta 2 decimales; acepta coma. */
-const costoValido = (valor: string) => {
-  const t = valor.trim().replace(',', '.')
-  return /^\d+(\.\d{1,2})?$/.test(t) ? Number(t) : null
-}
-
-export function RecepcionForm({ pedido, onConfirmar, onCancelar }: RecepcionFormProps) {
+export function RecepcionForm({ pedido, proveedor, onConfirmar, onCancelar }: RecepcionFormProps) {
   const [filas, setFilas] = useState<FilaRecepcion[]>(() =>
     pedido.items.map((item) => {
       const convertir = !sonEquivalentes(item.unidad, item.unidadProducto)
@@ -51,20 +54,30 @@ export function RecepcionForm({ pedido, onConfirmar, onCancelar }: RecepcionForm
         unidadPedida: item.unidad,
         unidadStock: item.unidadProducto,
         convertir,
-        costoOriginal: item.precioCostoUnitario,
+        costoActual: item.precioCostoUnitario,
         cantidad: convertir ? '' : String(item.cantidadPedida).replace('.', ','),
-        costo: String(item.precioCostoUnitario),
+        precioPapel: '',
       }
     }),
   )
+  const [opciones, setOpciones] = useState<OpcionesRecepcion>(() => opcionesIniciales(proveedor))
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
-  function cambiar(pedidoItemId: number, campo: 'cantidad' | 'costo', valor: string) {
+  function cambiar(pedidoItemId: number, campo: 'cantidad' | 'precioPapel', valor: string) {
     setFilas((previas) => previas.map((f) => (f.pedidoItemId === pedidoItemId ? { ...f, [campo]: valor } : f)))
   }
 
-  const total = filas.reduce((suma, f) => suma + (parsearCantidad(f.cantidad) ?? 0) * (costoValido(f.costo) ?? 0), 0)
+  // Con un descuento inválido mientras se escribe, la vista previa usa 0 (el submit lo frena igual).
+  const descuento = parsearPorcentaje(opciones.descuento) ?? 0
+
+  /** Costo unitario que va a quedar: el real calculado si hay precio de remito, si no el actual. */
+  const costoFinal = (f: FilaRecepcion) => {
+    const papel = parsearPrecio(f.precioPapel)
+    return papel !== null ? costoReal(papel, opciones.iva, descuento) : f.costoActual
+  }
+
+  const total = redondearMoneda(filas.reduce((suma, f) => suma + (parsearCantidad(f.cantidad) ?? 0) * costoFinal(f), 0))
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -76,22 +89,25 @@ export function RecepcionForm({ pedido, onConfirmar, onCancelar }: RecepcionForm
       setError(`Cargá cuánto entra al stock de "${sinConvertir.nombre}" (en ${sinConvertir.unidadStock ?? 'unidades'}). Si no llegó, poné 0.`)
       return
     }
-    const invalida = filas.find((f) => parsearCantidad(f.cantidad) === null || costoValido(f.costo) === null)
+    const invalida = filas.find((f) => parsearCantidad(f.cantidad) === null || (f.precioPapel.trim() && parsearPrecio(f.precioPapel) === null))
     if (invalida) {
-      setError(`Revisá "${invalida.nombre}": la cantidad va de 0 en adelante (2 · 0,5 · 1/2) y el costo con hasta 2 decimales.`)
+      setError(`Revisá "${invalida.nombre}": la cantidad va de 0 en adelante (2 · 0,5 · 1/2) y el precio con hasta 2 decimales.`)
+      return
+    }
+    const armadas = armarOpciones(opciones)
+    if (!armadas.ok) {
+      setError(armadas.error)
       return
     }
 
     const recepcion: RecepcionPedido = {
-      items: filas.map((f) => {
-        const costo = costoValido(f.costo)!
-        return {
-          pedidoItemId: f.pedidoItemId,
-          cantidadRecibida: parsearCantidad(f.cantidad)!,
-          // Solo se manda si cambió: así el backend actualiza el PrecioCosto únicamente de lo que vino con aumento.
-          precioCosto: costo !== f.costoOriginal ? costo : undefined,
-        }
-      }),
+      ...armadas.valor,
+      items: filas.map((f) => ({
+        pedidoItemId: f.pedidoItemId,
+        cantidadRecibida: parsearCantidad(f.cantidad)!,
+        // Solo si se cargó: así el backend actualiza el costo únicamente de lo que trae precio de remito.
+        precioPapel: parsearPrecio(f.precioPapel) ?? undefined,
+      })),
     }
 
     setEnviando(true)
@@ -107,36 +123,40 @@ export function RecepcionForm({ pedido, onConfirmar, onCancelar }: RecepcionForm
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
-      <p className="text-sm text-zinc-400">
-        Ajustá lo que llegó de verdad. Si algo vino con otro costo, cambialo y se actualiza en el producto.
+      <p className="text-sm text-texto-2">
+        Ajustá lo que llegó de verdad. Si cargás el precio del remito, se calcula el costo real con IVA y descuento y se
+        actualiza en el producto.
       </p>
 
-      <ul className="flex flex-col divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+      <PanelImpuestos valor={opciones} onCambiar={(c) => setOpciones((o) => ({ ...o, ...c }))} />
+
+      <ul className="flex flex-col divide-y divide-borde rounded-lg border border-borde">
         {filas.map((f) => {
           const cantidad = parsearCantidad(f.cantidad)
-          const costo = costoValido(f.costo)
-          const costoCambio = costo !== null && costo !== f.costoOriginal
+          const papel = parsearPrecio(f.precioPapel)
+          const papelInvalido = f.precioPapel.trim() !== '' && papel === null
+          const final = costoFinal(f)
           const unidadStock = f.unidadStock ?? 'unidades'
           return (
             <li key={f.pedidoItemId} className="flex flex-col gap-2 p-3">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="truncate text-sm font-medium text-zinc-100">{f.nombre}</p>
-                <p className="shrink-0 text-xs text-zinc-500 tabular-nums">
+                <p className="truncate text-sm font-medium text-texto">{f.nombre}</p>
+                <p className="shrink-0 text-xs text-texto-3 tabular-nums">
                   Pedido: {cantidadComoTexto(f.cantidadPedida)}
                   {f.unidadPedida && ` ${f.unidadPedida}`}
                 </p>
               </div>
               {f.convertir && (
-                <p className="text-xs text-amber-400/90">
+                <p className="text-xs text-aviso">
                   Se pidió en {f.unidadPedida ?? 'unidades sueltas'} pero el stock se cuenta en {unidadStock}: cargá cuánto entra en{' '}
                   {unidadStock}.
                 </p>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex flex-col gap-1 text-xs text-zinc-500">
+                <label className="flex flex-col gap-1 text-xs text-texto-3">
                   Entra al stock ({unidadStock})
                   <input
-                    className={`${CLASE_INPUT} tabular-nums`}
+                    className={`${CLASE_INPUT} cifra`}
                     type="text"
                     inputMode="decimal"
                     autoComplete="off"
@@ -147,39 +167,57 @@ export function RecepcionForm({ pedido, onConfirmar, onCancelar }: RecepcionForm
                     onChange={(e) => cambiar(f.pedidoItemId, 'cantidad', e.target.value)}
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-xs text-zinc-500">
-                  <span>
-                    Costo por {f.unidadStock ?? 'unidad'}{' '}
-                    {costoCambio && <span className="text-amber-400">(antes {formatearMoneda(f.costoOriginal)})</span>}
-                  </span>
+                <label className="flex flex-col gap-1 text-xs text-texto-3">
+                  Precio remito por {f.unidadStock ?? 'unidad'}
                   <input
-                    className={`${CLASE_INPUT} tabular-nums`}
+                    className={`${CLASE_INPUT} cifra`}
                     type="text"
                     inputMode="decimal"
                     autoComplete="off"
-                    value={f.costo}
-                    aria-invalid={costo === null || undefined}
-                    onChange={(e) => cambiar(f.pedidoItemId, 'costo', e.target.value)}
+                    placeholder={`Actual ${formatearMoneda(f.costoActual)}`}
+                    value={f.precioPapel}
+                    aria-invalid={papelInvalido || undefined}
+                    onChange={(e) => cambiar(f.pedidoItemId, 'precioPapel', e.target.value)}
                   />
                 </label>
               </div>
-              {/* "Faltaron / de más" solo tiene sentido si lo pedido y lo recibido están en la misma unidad. */}
-              {!f.convertir && cantidad !== null && cantidad !== f.cantidadPedida && (
-                <p className="text-xs text-amber-400/90">
-                  {cantidad < f.cantidadPedida
-                    ? `Faltaron ${formatearCantidad(f.cantidadPedida - cantidad)}`
-                    : `Vinieron ${formatearCantidad(cantidad - f.cantidadPedida)} de más`}
-                </p>
-              )}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                {/* "Faltaron / de más" solo tiene sentido si lo pedido y lo recibido están en la misma unidad. */}
+                <span className="text-aviso">
+                  {!f.convertir && cantidad !== null && cantidad !== f.cantidadPedida
+                    ? cantidad < f.cantidadPedida
+                      ? `Faltaron ${formatearCantidad(f.cantidadPedida - cantidad)}`
+                      : `Vinieron ${formatearCantidad(cantidad - f.cantidadPedida)} de más`
+                    : ''}
+                </span>
+                <span className="text-texto-3 tabular-nums">
+                  {papel !== null ? (
+                    <>
+                      Costo final real{' '}
+                      <strong className="cifra font-medium text-texto">{formatearMoneda(final)}</strong>
+                      {final !== f.costoActual && <> (antes {formatearMoneda(f.costoActual)})</>}
+                    </>
+                  ) : (
+                    <>Mantiene costo {formatearMoneda(f.costoActual)}</>
+                  )}
+                </span>
+              </div>
             </li>
           )
         })}
       </ul>
 
-      <div className="flex items-center justify-between text-sm">
-        <span className="text-zinc-400">Costo real del pedido</span>
-        <span className="font-semibold text-zinc-50 tabular-nums">{formatearMoneda(total)}</span>
+      <div className="flex items-center justify-between rounded-lg bg-elevated px-3 py-2.5 text-sm">
+        <span className="text-texto-2">Costo real de la recepción</span>
+        <span className="cifra text-base font-medium text-texto">{formatearMoneda(total)}</span>
       </div>
+
+      <PanelCuentaCorriente
+        valor={opciones}
+        onCambiar={(c) => setOpciones((o) => ({ ...o, ...c }))}
+        total={total}
+        esContraBoleta={proveedor?.esContraBoleta ?? false}
+      />
 
       {error && <AvisoError mensaje={error} />}
 

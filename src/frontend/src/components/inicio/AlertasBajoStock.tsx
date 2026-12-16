@@ -1,15 +1,17 @@
 // Alertas de GET /api/productos/bajo-stock, agrupadas por proveedor:
 // así un solo mensaje de WhatsApp pide todos los productos faltantes de ese proveedor.
-import { ArrowRight, MessageCircle, PackageCheck, PackagePlus, TriangleAlert } from 'lucide-react'
+import { ArrowRight, MessageCircle, PackageCheck, PackagePlus } from 'lucide-react'
 import { Link } from 'react-router'
-import { useApi } from '../../hooks/useApi'
-import { productosService } from '../../services'
+import type { ResultadoApi } from '../../hooks/useApi'
 import type { Producto } from '../../types'
 import { formatearCantidad } from '../../utils/cantidades'
 import { crearLinkWhatsApp, crearMensajePedido } from '../../utils/whatsapp'
 import { BadgeStock } from '../productos/BadgeStock'
-import { CLASE_TARJETA, clasesBoton } from '../ui/estilos'
+import { CLASE_TARJETA, clasesBadge, clasesBoton } from '../ui/estilos'
 import { EstadoCargando, EstadoError, EstadoVacio } from '../ui/Estados'
+
+/** Cuántos productos se listan por proveedor: el resto queda en "Ver todos" para que Inicio no sea un listado eterno. */
+const MAXIMO_POR_PROVEEDOR = 5
 
 interface GrupoProveedor {
   proveedorId: number
@@ -35,8 +37,8 @@ function agruparPorProveedor(productos: Producto[]): GrupoProveedor[] {
   return [...grupos.values()].sort((a, b) => b.productos.length - a.productos.length)
 }
 
-export function AlertasBajoStock() {
-  const { data: productos, cargando, error, recargar } = useApi(productosService.getBajoStock)
+export function AlertasBajoStock({ estado }: { estado: ResultadoApi<Producto[]> }) {
+  const { data: productos, cargando, error, recargar } = estado
 
   let contenido
   if (error && !productos) {
@@ -53,31 +55,44 @@ export function AlertasBajoStock() {
     )
   } else {
     contenido = (
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="flex flex-col gap-4">
         {agruparPorProveedor(productos).map((grupo) => (
           <article key={grupo.proveedorId} className={`${CLASE_TARJETA} flex flex-col overflow-hidden`}>
-            <header className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
-              <h3 className="truncate text-sm font-semibold text-zinc-100">{grupo.nombreProveedor}</h3>
-              <span className="shrink-0 text-xs text-zinc-500 tabular-nums">
+            <header className="flex items-center justify-between gap-3 border-b border-borde px-5 py-3.5">
+              <h3 className="truncate text-sm font-medium text-texto">{grupo.nombreProveedor}</h3>
+              <span className="shrink-0 text-xs text-texto-3">
                 {grupo.productos.length} {grupo.productos.length === 1 ? 'producto' : 'productos'}
               </span>
             </header>
-            <ul className="flex-1 divide-y divide-zinc-800/70">
-              {grupo.productos.map((producto) => (
-                <li key={producto.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <ul className="flex-1 divide-y divide-borde">
+              {grupo.productos.slice(0, MAXIMO_POR_PROVEEDOR).map((producto) => (
+                <li key={producto.id} className="flex items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-zinc-200">{producto.nombre}</p>
-                    <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
-                      Stock {formatearCantidad(producto.stockActual)} · mínimo {formatearCantidad(producto.stockMinimo)}{producto.unidadDefecto && ` ${producto.unidadDefecto}`}
+                    <p className="truncate text-sm text-texto">{producto.nombre}</p>
+                    <p className="mt-0.5 text-xs text-texto-3">
+                      Stock <span className="cifra">{formatearCantidad(producto.stockActual)}</span> · mín. <span className="cifra">{formatearCantidad(producto.stockMinimo)}</span>{producto.unidadDefecto && ` ${producto.unidadDefecto}`}
                     </p>
                   </div>
                   <BadgeStock producto={producto} />
                 </li>
               ))}
             </ul>
-            <div className="grid grid-cols-2 gap-2 border-t border-zinc-800 p-3">
+            {grupo.productos.length > MAXIMO_POR_PROVEEDOR && (
+              <Link
+                to={`/productos?estado=bajo&proveedor=${grupo.proveedorId}`}
+                className="group flex items-center justify-between gap-2 border-t border-borde px-5 py-2.5 text-[13px] text-texto-2 transition-colors hover:bg-elevated/60 hover:text-texto"
+              >
+                <span>
+                  {grupo.productos.length - MAXIMO_POR_PROVEEDOR} más de {grupo.nombreProveedor}
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  Ver todos <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </span>
+              </Link>
+            )}
+            <div className="flex flex-wrap justify-end gap-2 border-t border-borde px-5 py-3">
               {/* Atajo a "Armar pedido" con el proveedor ya elegido y sus faltantes precargados. */}
-              <Link to={`/pedidos/armar?proveedorId=${grupo.proveedorId}`} className={clasesBoton('primario')}>
+              <Link to={`/pedidos/armar?proveedorId=${grupo.proveedorId}`} className={clasesBoton('secundario')}>
                 <PackagePlus className="size-4" aria-hidden />
                 Armar pedido
               </Link>
@@ -102,22 +117,21 @@ export function AlertasBajoStock() {
 
   return (
     <section aria-labelledby="titulo-alertas">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id="titulo-alertas" className="flex items-center gap-2 text-[15px] font-semibold text-zinc-100">
-          <TriangleAlert className="size-4 text-red-400" aria-hidden />
+      <div className="mb-4 flex h-6 items-center justify-between gap-3">
+        <h2 id="titulo-alertas" className="flex items-center gap-2.5 text-[15px] font-medium tracking-[-0.01em] text-texto">
           Alertas de bajo stock
           {productos && productos.length > 0 && (
-            <span className="rounded-md bg-red-500/10 px-1.5 py-0.5 text-xs font-semibold text-red-400 tabular-nums ring-1 ring-red-500/20 ring-inset">
+            <span className={`${clasesBadge('aviso')} cifra`}>
               {productos.length}
             </span>
           )}
         </h2>
         {productos && productos.length > 0 && (
           <Link
-            to="/productos?bajoStock=1"
-            className="group flex shrink-0 items-center gap-1 text-sm font-medium text-zinc-400 transition-colors hover:text-zinc-100"
+            to="/productos?estado=bajo"
+            className="group flex shrink-0 items-center gap-1 text-xs text-texto-2 transition-colors hover:text-texto"
           >
-            Ver todos <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            Ver todos <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
           </Link>
         )}
       </div>

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using StockControl.API.Entidades;
 
 namespace StockControl.API.DTOs
 {
@@ -14,7 +15,9 @@ namespace StockControl.API.DTOs
         [StringLength(250, ErrorMessage = "La observación debe tener {1} caracteres o menos.")]
         public string? Observacion { get; set; }
 
-        [StringLength(50, ErrorMessage = "El método de pago debe tener {1} caracteres o menos.")]
+        // Opcional. Si viene, tiene que ser uno de MediosPago (Efectivo, Transferencia, Otro).
+        [AllowedValues(null, MediosPago.Efectivo, MediosPago.Transferencia, MediosPago.Otro,
+            ErrorMessage = "El medio de pago debe ser Efectivo, Transferencia u Otro.")]
         public string? MetodoPago { get; set; }
     }
 }

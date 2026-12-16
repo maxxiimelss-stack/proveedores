@@ -20,7 +20,9 @@ namespace StockControl.API.Entidades
         [StringLength(250)]
         public string? Observacion { get; set; }
 
-        // Texto libre a propósito (no enum): "Efectivo", "Transferencia", "Cheque 123"... sin migrar por cada método nuevo.
+        // Medio de pago: "Efectivo", "Transferencia" u "Otro" (ver MediosPago). Null = no se indicó.
+        // La columna sigue siendo texto: los pagos viejos con valores libres ("Cheque 123") se respetan;
+        // la restricción a la lista vive en PagoCreacionDTO y solo aplica a las altas nuevas.
         [StringLength(50)]
         public string? MetodoPago { get; set; }
 
@@ -29,5 +31,13 @@ namespace StockControl.API.Entidades
 
         public int ProveedorId { get; set; }
         public Proveedor Proveedor { get; set; } = null!;
+    }
+
+    /// <summary>Medios de pago admitidos en las altas nuevas (Pago.MetodoPago).</summary>
+    public static class MediosPago
+    {
+        public const string Efectivo = "Efectivo";
+        public const string Transferencia = "Transferencia";
+        public const string Otro = "Otro";
     }
 }

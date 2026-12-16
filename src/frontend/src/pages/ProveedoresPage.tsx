@@ -1,6 +1,7 @@
 // Pantalla de Proveedores: listado con métricas del mes, WhatsApp directo y ABM (baja lógica).
-import { Plus, Truck } from 'lucide-react'
+import { FileSpreadsheet, Plus, Truck } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { ImportarExcelModal } from '../components/importacion/ImportarExcelModal'
 import { ProveedorCard } from '../components/proveedores/ProveedorCard'
 import { ProveedorForm } from '../components/proveedores/ProveedorForm'
 import { Boton } from '../components/ui/Boton'
@@ -24,6 +25,7 @@ export function ProveedoresPage() {
   const [formulario, setFormulario] = useState<EstadoFormulario>(null)
   const [aDarDeBaja, setADarDeBaja] = useState<Proveedor | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  const [importando, setImportando] = useState(false)
 
   const ordenados = useMemo(
     () => [...(proveedores.data ?? [])].sort((a, b) => compararTexto(a.razonSocial, b.razonSocial)),
@@ -63,7 +65,14 @@ export function ProveedoresPage() {
         icono={Truck}
         titulo="Todavía no hay proveedores"
         descripcion="Cargá tus proveedores para asignarles productos y registrar pedidos."
-        accion={<Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>}
+        accion={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Boton variante="secundario" icono={FileSpreadsheet} onClick={() => setImportando(true)}>
+              Importar Excel
+            </Boton>
+            <Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>
+          </div>
+        }
       />
     )
   } else {
@@ -77,11 +86,11 @@ export function ProveedoresPage() {
           className="sm:max-w-sm"
         />
         {visibles.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-sm text-zinc-500">
+          <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-texto-3">
             Ningún proveedor coincide con "{busqueda.trim()}".
           </p>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {visibles.map((proveedor) => (
               <ProveedorCard
                 key={proveedor.id}
@@ -101,7 +110,14 @@ export function ProveedoresPage() {
       <EncabezadoPagina
         titulo="Proveedores"
         subtitulo={`Métricas de ${formatearMesAnio()}`}
-        acciones={<Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>}
+        acciones={
+          <>
+            <Boton variante="secundario" icono={FileSpreadsheet} onClick={() => setImportando(true)}>
+              Importar Excel
+            </Boton>
+            <Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>
+          </>
+        }
       />
 
       {contenido}
@@ -110,16 +126,24 @@ export function ProveedoresPage() {
         abierto={formulario !== null}
         titulo={formulario?.proveedor ? 'Editar proveedor' : 'Nuevo proveedor'}
         onCerrar={() => setFormulario(null)}
+        variante="panel"
       >
         <ProveedorForm inicial={formulario?.proveedor} onGuardar={guardar} onCancelar={() => setFormulario(null)} />
       </Modal>
+
+      <ImportarExcelModal
+        entidad="proveedores"
+        abierto={importando}
+        onCerrar={() => setImportando(false)}
+        onImportado={proveedores.recargar}
+      />
 
       <ConfirmarDialog
         abierto={aDarDeBaja !== null}
         titulo="Dar de baja proveedor"
         mensaje={
           <>
-            ¿Dar de baja a <strong className="font-medium text-zinc-100">{aDarDeBaja?.razonSocial}</strong>? Sus productos y pedidos
+            ¿Dar de baja a <strong className="font-medium text-texto">{aDarDeBaja?.razonSocial}</strong>? Sus productos y pedidos
             dejan de aparecer en la app, pero no se borran de la base de datos.
           </>
         }
