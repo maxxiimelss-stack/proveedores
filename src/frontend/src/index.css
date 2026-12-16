@@ -38,6 +38,11 @@
   --color-acento-texto: var(--accent-text);
   --color-sobre-acento: var(--on-accent);
 
+  /* Botón primario MONOCROMO (carbón en claro, blanco hueso en oscuro): el acento queda para detalles. */
+  --color-primario: var(--primary);
+  --color-primario-hover: var(--primary-hover);
+  --color-sobre-primario: var(--on-primary);
+
   /* Estados semánticos */
   --color-exito: var(--success);
   --color-aviso: var(--warning);
@@ -71,6 +76,10 @@
     --accent-text: #a84826;
     --on-accent: #ffffff;
 
+    --primary: #111827;
+    --primary-hover: #1f2937;
+    --on-primary: #ffffff;
+
     --success: #3d7a58; /* verde salvia */
     --warning: #8f6412; /* ámbar suave */
     --danger: #b04450; /* coral apagado */
@@ -100,6 +109,10 @@
     --accent-soft: rgb(224 122 95 / 0.14);
     --accent-text: #eb8c73;
     --on-accent: #111318;
+
+    --primary: #fafafa;
+    --primary-hover: #e5e7eb;
+    --on-primary: #111318;
 
     --success: #86bfa0;
     --warning: #d8b26e;

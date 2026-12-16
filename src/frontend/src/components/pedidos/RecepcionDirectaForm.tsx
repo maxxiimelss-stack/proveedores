@@ -149,7 +149,7 @@ export function RecepcionDirectaForm({ proveedores, onConfirmar, onCancelar }: R
                           onClick={() => agregar(p)}
                           className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-elevated focus-visible:bg-elevated focus-visible:outline-none"
                         >
-                          <Plus className="size-4 shrink-0 text-acento" aria-hidden />
+                          <Plus className="size-4 shrink-0 text-texto-3" aria-hidden />
                           <span className="min-w-0 flex-1 truncate text-texto">{p.nombre}</span>
                           <span className="shrink-0 text-xs text-texto-3 tabular-nums">{formatearMoneda(p.precioCosto)}</span>
                         </button>

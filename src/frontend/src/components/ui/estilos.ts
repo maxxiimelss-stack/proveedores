@@ -6,7 +6,8 @@
 export type VarianteBoton = 'primario' | 'secundario' | 'peligro' | 'whatsapp' | 'fantasma'
 
 const VARIANTES: Record<VarianteBoton, string> = {
-  primario: 'bg-acento text-sobre-acento shadow-sm shadow-sombra hover:bg-acento-hover',
+  // Monocromo: carbón en claro, blanco hueso en oscuro. El acento terracota queda para detalles (logo, menú activo, foco).
+  primario: 'bg-primario text-sobre-primario shadow-sm shadow-sombra hover:bg-primario-hover',
   secundario: 'border border-borde bg-surface text-texto shadow-sm shadow-sombra hover:border-borde-fuerte hover:bg-elevated',
   peligro: 'bg-peligro-solido text-white hover:brightness-110',
   // Verde salvia con borde: tono bajo, no compite con el acento.
@@ -35,8 +36,8 @@ export const CLASE_INPUT =
 /** Contenedor estándar de tarjetas: superficie, borde fino y una sombra apenas perceptible (solo se nota en claro). */
 export const CLASE_TARJETA = 'rounded-xl border border-borde bg-surface shadow-sm shadow-sombra'
 
-/** Checkbox nativo con el acento de la marca. */
-export const CLASE_CHECKBOX = 'size-4 rounded border-borde-fuerte accent-acento'
+/** Checkbox nativo en el color primario (monocromo). */
+export const CLASE_CHECKBOX = 'size-4 rounded border-borde-fuerte accent-primario'
 
 /** Badges de estado (Pendiente, Contra boleta, Nota de crédito...): tinte suave + texto del mismo tono. */
 export type TonoBadge = 'acento' | 'exito' | 'aviso' | 'peligro' | 'info' | 'neutro'

@@ -174,7 +174,7 @@ export function MovimientoForm({ tipo, onGuardar, onCancelar }: MovimientoFormPr
                   onClick={() => setReferencia(activo ? '' : medio)}
                   className={`h-9 rounded-lg border px-3 text-sm font-medium transition-colors ${
                     activo
-                      ? 'border-acento bg-acento-suave text-acento-texto'
+                      ? 'border-texto bg-elevated text-texto'
                       : 'border-borde bg-surface text-texto-2 hover:border-borde-fuerte hover:text-texto'
                   }`}
                 >

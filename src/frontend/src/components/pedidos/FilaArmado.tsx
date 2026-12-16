@@ -33,7 +33,7 @@ export function FilaArmado({ producto, linea, cantidad, subtotal, onCambiar }: F
   const unidadBase = producto.unidadDefecto
 
   return (
-    <li className={`flex flex-col gap-2 px-4 py-3 transition-colors ${agregado ? 'bg-acento-suave/60' : ''}`}>
+    <li className={`flex flex-col gap-2 px-4 py-3 transition-colors ${agregado ? 'bg-elevated/60' : ''}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-medium text-texto">
@@ -92,7 +92,7 @@ export function FilaArmado({ producto, linea, cantidad, subtotal, onCambiar }: F
           aria-label={linea.nota.trim() ? `Editar nota de ${producto.nombre}` : `Agregar nota a ${producto.nombre}`}
           title={linea.nota.trim() || 'Agregar nota'}
           className={`grid size-9 shrink-0 place-items-center rounded-lg transition-colors ${
-            linea.nota.trim() ? 'bg-acento-suave text-acento-texto' : 'text-texto-3 hover:bg-elevated hover:text-texto'
+            linea.nota.trim() ? 'bg-elevated text-texto' : 'text-texto-3 hover:bg-elevated hover:text-texto'
           }`}
         >
           <MessageSquareText className="size-4" aria-hidden />

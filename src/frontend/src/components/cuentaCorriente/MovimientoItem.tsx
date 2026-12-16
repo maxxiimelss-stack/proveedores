@@ -15,9 +15,9 @@ const ESTILO: Record<
   TipoMovimiento,
   { icono: LucideIcon; nombre: string; anulado: string; signo: string; tinte: string; monto: string }
 > = {
-  Factura: { icono: FileText, nombre: 'Factura', anulado: 'Anulada', signo: '+', tinte: 'bg-acento-suave text-acento-texto', monto: 'text-texto' },
-  Pago: { icono: Banknote, nombre: 'Pago', anulado: 'Anulado', signo: '−', tinte: 'bg-exito/10 text-exito', monto: 'text-exito' },
-  NotaCredito: { icono: FileMinus, nombre: 'Nota de crédito', anulado: 'Anulada', signo: '−', tinte: 'bg-info/10 text-info', monto: 'text-info' },
+  Factura: { icono: FileText, nombre: 'Factura', anulado: 'Anulada', signo: '+', tinte: 'bg-elevated text-texto-2', monto: 'text-texto' },
+  Pago: { icono: Banknote, nombre: 'Pago', anulado: 'Anulado', signo: '−', tinte: 'bg-exito/10 text-exito', monto: 'text-texto' },
+  NotaCredito: { icono: FileMinus, nombre: 'Nota de crédito', anulado: 'Anulada', signo: '−', tinte: 'bg-info/10 text-info', monto: 'text-texto' },
 }
 
 export function MovimientoItem({ movimiento, onAnular }: MovimientoItemProps) {

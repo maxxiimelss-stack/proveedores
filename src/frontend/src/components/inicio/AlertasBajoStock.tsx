@@ -11,6 +11,9 @@ import { BadgeStock } from '../productos/BadgeStock'
 import { CLASE_TARJETA, clasesBoton } from '../ui/estilos'
 import { EstadoCargando, EstadoError, EstadoVacio } from '../ui/Estados'
 
+/** Cuántos productos se listan por proveedor: el resto queda en "Ver todos" para que Inicio no sea un listado eterno. */
+const MAXIMO_POR_PROVEEDOR = 5
+
 interface GrupoProveedor {
   proveedorId: number
   nombreProveedor: string
@@ -63,7 +66,7 @@ export function AlertasBajoStock() {
               </span>
             </header>
             <ul className="flex-1 divide-y divide-borde">
-              {grupo.productos.map((producto) => (
+              {grupo.productos.slice(0, MAXIMO_POR_PROVEEDOR).map((producto) => (
                 <li key={producto.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-texto">{producto.nombre}</p>
@@ -75,6 +78,19 @@ export function AlertasBajoStock() {
                 </li>
               ))}
             </ul>
+            {grupo.productos.length > MAXIMO_POR_PROVEEDOR && (
+              <Link
+                to={`/productos?estado=bajo&proveedor=${grupo.proveedorId}`}
+                className="group flex items-center justify-between gap-2 border-t border-borde px-4 py-2.5 text-[13px] font-medium text-texto-2 transition-colors hover:bg-elevated/50 hover:text-texto"
+              >
+                <span className="tabular-nums">
+                  {grupo.productos.length - MAXIMO_POR_PROVEEDOR} más de {grupo.nombreProveedor}
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  Ver todos <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </span>
+              </Link>
+            )}
             <div className="grid grid-cols-2 gap-2 border-t border-borde p-3">
               {/* Atajo a "Armar pedido" con el proveedor ya elegido y sus faltantes precargados. */}
               <Link to={`/pedidos/armar?proveedorId=${grupo.proveedorId}`} className={clasesBoton('primario')}>
@@ -114,7 +130,7 @@ export function AlertasBajoStock() {
         </h2>
         {productos && productos.length > 0 && (
           <Link
-            to="/productos?bajoStock=1"
+            to="/productos?estado=bajo"
             className="group flex shrink-0 items-center gap-1 text-sm font-medium text-texto-2 transition-colors hover:text-texto"
           >
             Ver todos <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />

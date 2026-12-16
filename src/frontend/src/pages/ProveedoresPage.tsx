@@ -1,6 +1,7 @@
 // Pantalla de Proveedores: listado con métricas del mes, WhatsApp directo y ABM (baja lógica).
-import { Plus, Truck } from 'lucide-react'
+import { FileSpreadsheet, Plus, Truck } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { ImportarExcelModal } from '../components/importacion/ImportarExcelModal'
 import { ProveedorCard } from '../components/proveedores/ProveedorCard'
 import { ProveedorForm } from '../components/proveedores/ProveedorForm'
 import { Boton } from '../components/ui/Boton'
@@ -24,6 +25,7 @@ export function ProveedoresPage() {
   const [formulario, setFormulario] = useState<EstadoFormulario>(null)
   const [aDarDeBaja, setADarDeBaja] = useState<Proveedor | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  const [importando, setImportando] = useState(false)
 
   const ordenados = useMemo(
     () => [...(proveedores.data ?? [])].sort((a, b) => compararTexto(a.razonSocial, b.razonSocial)),
@@ -63,7 +65,14 @@ export function ProveedoresPage() {
         icono={Truck}
         titulo="Todavía no hay proveedores"
         descripcion="Cargá tus proveedores para asignarles productos y registrar pedidos."
-        accion={<Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>}
+        accion={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Boton variante="secundario" icono={FileSpreadsheet} onClick={() => setImportando(true)}>
+              Importar Excel
+            </Boton>
+            <Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>
+          </div>
+        }
       />
     )
   } else {
@@ -101,7 +110,14 @@ export function ProveedoresPage() {
       <EncabezadoPagina
         titulo="Proveedores"
         subtitulo={`Métricas de ${formatearMesAnio()}`}
-        acciones={<Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>}
+        acciones={
+          <>
+            <Boton variante="secundario" icono={FileSpreadsheet} onClick={() => setImportando(true)}>
+              Importar Excel
+            </Boton>
+            <Boton icono={Plus} onClick={() => setFormulario({})}>Nuevo proveedor</Boton>
+          </>
+        }
       />
 
       {contenido}
@@ -113,6 +129,13 @@ export function ProveedoresPage() {
       >
         <ProveedorForm inicial={formulario?.proveedor} onGuardar={guardar} onCancelar={() => setFormulario(null)} />
       </Modal>
+
+      <ImportarExcelModal
+        entidad="proveedores"
+        abierto={importando}
+        onCerrar={() => setImportando(false)}
+        onImportado={proveedores.recargar}
+      />
 
       <ConfirmarDialog
         abierto={aDarDeBaja !== null}

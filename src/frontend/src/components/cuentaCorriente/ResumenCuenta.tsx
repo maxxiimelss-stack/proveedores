@@ -2,12 +2,16 @@
 // del backend (Saldo = Facturado − Pagado − Notas de crédito): el front NO recalcula, solo muestra.
 import type { CuentaCorriente } from '../../types'
 import { formatearMoneda } from '../../utils/formato'
+import { clasesBadge } from '../ui/estilos'
 
-/** El saldo cambia de etiqueta y color según su signo: así se entiende de un vistazo si debemos o no. */
+/**
+ * El monto va SIEMPRE en el color de texto principal (nada de cifras en rojo): el estado lo cuenta
+ * una pill discreta al lado. Así la cifra se lee limpia y el color no grita.
+ */
 function describirSaldo(saldo: number) {
-  if (saldo > 0) return { etiqueta: 'Saldo pendiente', clase: 'text-peligro', valor: saldo }
-  if (saldo < 0) return { etiqueta: 'Saldo a favor', clase: 'text-exito', valor: -saldo }
-  return { etiqueta: 'Saldo', clase: 'text-exito', valor: 0, detalle: 'Al día' }
+  if (saldo > 0) return { etiqueta: 'Saldo pendiente', valor: saldo, pill: { tono: 'peligro', texto: 'Deuda' } } as const
+  if (saldo < 0) return { etiqueta: 'Saldo a favor', valor: -saldo, pill: { tono: 'exito', texto: 'A favor' } } as const
+  return { etiqueta: 'Saldo', valor: 0, pill: { tono: 'exito', texto: 'Al día' } } as const
 }
 
 export function ResumenCuenta({ cuenta }: { cuenta: CuentaCorriente }) {
@@ -28,9 +32,9 @@ export function ResumenCuenta({ cuenta }: { cuenta: CuentaCorriente }) {
       ))}
       <div className="bg-surface px-4 py-3.5">
         <dt className="text-xs text-texto-3">{saldo.etiqueta}</dt>
-        <dd className={`mt-0.5 truncate text-2xl font-semibold tracking-tight tabular-nums ${saldo.clase}`}>
-          {formatearMoneda(saldo.valor)}
-          {saldo.detalle && <span className="ml-2 text-xs font-medium text-texto-3">{saldo.detalle}</span>}
+        <dd className="mt-0.5 flex items-center gap-2 text-2xl font-semibold tracking-tight text-texto tabular-nums">
+          <span className="truncate">{formatearMoneda(saldo.valor)}</span>
+          <span className={clasesBadge(saldo.pill.tono)}>{saldo.pill.texto}</span>
         </dd>
       </div>
     </dl>

@@ -20,14 +20,16 @@ export function ProveedorCard({ proveedor, onEditar, onEliminar }: ProveedorCard
         <div className="min-w-0">
           <p className="font-medium text-texto">{proveedor.razonSocial}</p>
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-texto-3 tabular-nums">
-            <Phone className="size-3.5" aria-hidden />+{proveedor.telefono}
+            <Phone className="size-3.5" aria-hidden />
+            {/* Los proveedores creados por la importación de Excel llegan sin teléfono. */}
+            {proveedor.telefono ? `+${proveedor.telefono}` : <span className="italic">Sin teléfono</span>}
           </p>
         </div>
         {/* Condiciones comerciales: se precargan al recibir mercadería. */}
         {(proveedor.esContraBoleta || proveedor.descuentoHabitual > 0 || proveedor.preciosSinIva) && (
           <div className="flex shrink-0 flex-col items-end gap-1">
             {proveedor.esContraBoleta && (
-              <span className={clasesBadge('acento')}>
+              <span className={clasesBadge('neutro')}>
                 <Receipt className="size-3" aria-hidden />
                 Contra boleta
               </span>
@@ -59,15 +61,22 @@ export function ProveedorCard({ proveedor, onEditar, onEliminar }: ProveedorCard
       </Link>
 
       <div className="flex items-center gap-1">
-        <a
-          href={crearLinkWhatsApp(proveedor.telefono)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${clasesBoton('whatsapp')} flex-1 sm:flex-none`}
-        >
-          <MessageCircle className="size-4" aria-hidden />
-          WhatsApp
-        </a>
+        {proveedor.telefono ? (
+          <a
+            href={crearLinkWhatsApp(proveedor.telefono)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${clasesBoton('whatsapp')} flex-1 sm:flex-none`}
+          >
+            <MessageCircle className="size-4" aria-hidden />
+            WhatsApp
+          </a>
+        ) : (
+          // Sin teléfono no hay a quién escribirle: el botón lleva directo a cargarlo.
+          <Boton variante="secundario" icono={Phone} onClick={onEditar} className="flex-1 sm:flex-none">
+            Cargar teléfono
+          </Boton>
+        )}
         <div className="ml-auto flex gap-1">
           <Boton variante="fantasma" icono={Pencil} aria-label={`Editar ${proveedor.razonSocial}`} onClick={onEditar} />
           <Boton variante="fantasma" icono={Trash2} aria-label={`Dar de baja ${proveedor.razonSocial}`} onClick={onEliminar} />

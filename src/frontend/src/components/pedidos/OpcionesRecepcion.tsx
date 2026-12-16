@@ -35,7 +35,7 @@ export function PanelImpuestos({ valor, onCambiar }: PanelProps) {
                 aria-checked={activo}
                 onClick={() => onCambiar({ iva })}
                 className={`h-8 rounded-md px-3 text-sm font-medium tabular-nums transition-colors ${
-                  activo ? 'bg-acento text-sobre-acento shadow-sm shadow-sombra' : 'text-texto-2 hover:bg-elevated hover:text-texto'
+                  activo ? 'bg-primario text-sobre-primario shadow-sm shadow-sombra' : 'text-texto-2 hover:bg-elevated hover:text-texto'
                 }`}
               >
                 {etiquetaIva(iva)}
@@ -127,7 +127,7 @@ export function PanelCuentaCorriente({ valor, onCambiar, total, esContraBoleta }
                 <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-texto">
                   Ya abonado / Contra boleta
                   {esContraBoleta && (
-                    <span className={clasesBadge('acento')}>
+                    <span className={clasesBadge('neutro')}>
                       <Receipt className="size-3" aria-hidden />
                       Proveedor contra boleta
                     </span>
@@ -146,14 +146,14 @@ export function PanelCuentaCorriente({ valor, onCambiar, total, esContraBoleta }
                     key={medio}
                     className={`flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm transition-colors ${
                       valor.medioPago === medio
-                        ? 'border-acento bg-acento-suave text-acento-texto'
+                        ? 'border-texto bg-elevated text-texto'
                         : 'border-borde bg-surface text-texto-2 hover:border-borde-fuerte'
                     }`}
                   >
                     <input
                       type="radio"
                       name="medio-pago-recepcion"
-                      className="accent-acento"
+                      className="accent-primario"
                       checked={valor.medioPago === medio}
                       onChange={() => onCambiar({ medioPago: medio })}
                     />

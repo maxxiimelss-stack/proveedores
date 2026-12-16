@@ -20,7 +20,7 @@ export function SelectorProveedor({ proveedores, seleccionado, onElegir }: Selec
   if (seleccionado) {
     return (
       <div className={`${CLASE_TARJETA} flex items-center gap-3 px-4 py-3`}>
-        <Truck className="size-4 shrink-0 text-acento-texto" aria-hidden />
+        <Truck className="size-4 shrink-0 text-texto-3" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-texto">{seleccionado.razonSocial}</p>
           <p className="text-xs text-texto-3 tabular-nums">+{seleccionado.telefono}</p>

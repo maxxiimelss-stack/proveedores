@@ -37,15 +37,17 @@ export function obtenerMensajeError(error: unknown): string {
 type MetodoHttp = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 /**
- * Hace la request y devuelve el body ya parseado como T.
- * Si la respuesta es 204 No Content (PUT, PATCH, DELETE del backend) devuelve undefined.
+ * Hace la request y devuelve la Response ya validada (2xx). Maneja URL base, JWT, timeout y errores.
+ * El body puede ser un objeto (se manda como JSON) o un FormData (subida de archivos: el navegador
+ * arma solo el Content-Type multipart con su "boundary", por eso NO lo seteamos a mano).
  */
-async function request<T>(metodo: MetodoHttp, ruta: string, body?: unknown): Promise<T> {
+async function enviar(metodo: MetodoHttp, ruta: string, body?: unknown, timeoutMs = TIMEOUT_MS): Promise<Response> {
   if (!API_URL) {
     throw new ApiError('Falta configurar VITE_API_URL (ver .env.example).', 0)
   }
 
   const token = obtenerToken()
+  const esFormulario = body instanceof FormData
 
   let respuesta: Response
   try {
@@ -53,11 +55,11 @@ async function request<T>(metodo: MetodoHttp, ruta: string, body?: unknown): Pro
       method: metodo,
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined && !esFormulario && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: esFormulario ? body : body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(timeoutMs),
     })
   } catch (error) {
     // fetch solo "tira" cuando no hubo respuesta HTTP: red caída, API apagada, CORS o timeout.
@@ -77,7 +79,15 @@ async function request<T>(metodo: MetodoHttp, ruta: string, body?: unknown): Pro
   if (!respuesta.ok) {
     throw await construirError(respuesta)
   }
+  return respuesta
+}
 
+/**
+ * Hace la request y devuelve el body ya parseado como T.
+ * Si la respuesta es 204 No Content (PUT, PATCH, DELETE del backend) devuelve undefined.
+ */
+async function request<T>(metodo: MetodoHttp, ruta: string, body?: unknown, timeoutMs?: number): Promise<T> {
+  const respuesta = await enviar(metodo, ruta, body, timeoutMs)
   if (respuesta.status === 204) {
     return undefined as T
   }
@@ -144,4 +154,32 @@ export const api = {
   put: (ruta: string, body: unknown) => request<void>('PUT', ruta, body),
   patch: (ruta: string, body: unknown) => request<void>('PATCH', ruta, body),
   delete: (ruta: string) => request<void>('DELETE', ruta),
+}
+
+/** Las subidas de Excel pueden tardar más que una request común (archivo + cientos de filas). */
+const TIMEOUT_ARCHIVOS_MS = 60_000
+
+/** Sube un archivo como multipart/form-data (campo `archivo`, el nombre que espera IFormFile en el backend). */
+export function subirArchivo<T>(ruta: string, archivo: File): Promise<T> {
+  const formulario = new FormData()
+  formulario.append('archivo', archivo)
+  return request<T>('POST', ruta, formulario, TIMEOUT_ARCHIVOS_MS)
+}
+
+/**
+ * Descarga un archivo de un endpoint protegido. Un <a href> común no sirve: no manda el JWT.
+ * Por eso se baja con fetch (con el token), se arma una URL temporal y se "clickea" un link invisible.
+ */
+export async function descargarArchivo(ruta: string, nombrePorDefecto: string): Promise<void> {
+  const respuesta = await enviar('GET', ruta, undefined, TIMEOUT_ARCHIVOS_MS)
+  const blob = await respuesta.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = nombrePorDefecto
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // Liberar la URL en el próximo tick: si se revoca en el acto, algunos navegadores cancelan la descarga.
+  setTimeout(() => URL.revokeObjectURL(url), 0)
 }
