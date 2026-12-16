@@ -35,7 +35,7 @@ namespace StockControl.API.Utilidades
                 context.Usuarios.Add(new Usuario
                 {
                     Username = username.Trim(),
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+                    PasswordHash = Contrasenias.Hashear(password),
                     Rol = Roles.Admin,
                 });
                 await context.SaveChangesAsync();

@@ -23,10 +23,9 @@ namespace StockControl.API.Entidades
         public string Rol { get; set; } = Roles.Admin;
     }
 
-    /// <summary>Roles conocidos. Constantes para usarlas en [Authorize(Roles = Roles.Admin)].</summary>
+    /// <summary>Roles conocidos. Hoy todos los usuarios son Admin (mismos permisos); el claim "role" queda en el JWT.</summary>
     public static class Roles
     {
         public const string Admin = "Admin";
-        public const string Usuario = "Usuario";
     }
 }

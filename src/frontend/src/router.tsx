@@ -12,6 +12,7 @@ import { NoEncontradoPage } from './pages/NoEncontradoPage'
 import { PedidosPage } from './pages/PedidosPage'
 import { ProductosPage } from './pages/ProductosPage'
 import { ProveedoresPage } from './pages/ProveedoresPage'
+import { UsuariosPage } from './pages/UsuariosPage'
 
 export const router = createBrowserRouter([
   // Única ruta pública, sin el Layout (sin menú).
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
           { path: 'pedidos', element: <PedidosPage /> },
           // Acepta ?proveedorId=5 para llegar con el proveedor ya elegido (desde las alertas de bajo stock).
           { path: 'pedidos/armar', element: <ArmarPedidoPage /> },
+          { path: 'usuarios', element: <UsuariosPage /> },
           { path: '*', element: <NoEncontradoPage /> },
         ],
       },

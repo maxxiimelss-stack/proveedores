@@ -42,7 +42,7 @@ export function Layout() {
       {/* Barra de pestañas inferior: solo celu */}
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-borde bg-sidebar/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-borde bg-sidebar/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         {ITEMS_NAVEGACION.map(({ ruta, etiqueta, icono: Icono }) => (
           <NavLink

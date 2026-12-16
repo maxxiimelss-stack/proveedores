@@ -61,6 +61,20 @@ builder.Services
             NameClaimType = ServicioTokens.ClaimNombre,
             RoleClaimType = ServicioTokens.ClaimRol,
         };
+        // Un usuario ELIMINADO no puede seguir usando un token emitido antes de borrarlo (los JWT viven
+        // ExpiracionHoras): en cada request se confirma que el "sub" del token siga existiendo.
+        // Es una búsqueda por clave primaria: no cuesta nada.
+        opciones.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                var db = contexto.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                if (contexto.Principal?.ObtenerUsuarioId() is not int id || !await db.Usuarios.AnyAsync(u => u.Id == id))
+                {
+                    contexto.Fail("El usuario del token ya no existe.");
+                }
+            },
+        };
     });
 
 builder.Services.AddAuthorization(opciones =>
