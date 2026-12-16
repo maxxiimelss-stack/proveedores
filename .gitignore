@@ -8,8 +8,8 @@
 .env.*
 !.env.example
 
-# Configuración local y personal de Claude Code
-.claude/settings.local.json
+# Configuración local y personal de Claude Code (no se versiona: cada PC tiene la suya)
+.claude/
 
 # User-specific files
 *.rsuser
