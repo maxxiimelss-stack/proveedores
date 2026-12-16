@@ -493,3 +493,9 @@ $RECYCLE.BIN/
 
 **/appsettings.json
 **/appsettings.Development.json
+
+# Config y notas locales
+CLAUDE.md
+PLAN_ESTUDIO.md
+publish/
+mi_perfil_tech.txt

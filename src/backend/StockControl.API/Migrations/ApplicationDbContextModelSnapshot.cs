@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216010000_AgregarCuentaCorriente";
+    public override string LastMigrationId => "20261216010831_AgregarPedidoItemsYEstado";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -113,7 +113,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<string>("Estado")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
                 b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FechaRecepcion")
                     .HasColumnType("datetime2");
 
                 b.Property<decimal>("MontoTotal")
@@ -128,6 +136,44 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ProveedorId");
 
                 b.ToTable("Pedidos");
+            });
+
+        modelBuilder.Entity("StockControl.API.Entidades.PedidoItem", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("CantidadPedida")
+                    .HasColumnType("int");
+
+                b.Property<int?>("CantidadRecibida")
+                    .HasColumnType("int");
+
+                b.Property<string>("NombreProducto")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<int>("PedidoId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("PrecioCostoUnitario")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int?>("ProductoId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PedidoId");
+
+                b.HasIndex("ProductoId");
+
+                b.ToTable("PedidoItems");
             });
 
         modelBuilder.Entity("StockControl.API.Entidades.Producto", b =>
@@ -256,6 +302,23 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Proveedor");
             });
 
+        modelBuilder.Entity("StockControl.API.Entidades.PedidoItem", b =>
+            {
+                b.HasOne("StockControl.API.Entidades.Pedido", "Pedido")
+                    .WithMany("Items")
+                    .HasForeignKey("PedidoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("StockControl.API.Entidades.Producto", "Producto")
+                    .WithMany()
+                    .HasForeignKey("ProductoId");
+
+                b.Navigation("Pedido");
+
+                b.Navigation("Producto");
+            });
+
         modelBuilder.Entity("StockControl.API.Entidades.Producto", b =>
             {
                 b.HasOne("StockControl.API.Entidades.Proveedor", "Proveedor")
@@ -265,6 +328,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Proveedor");
+            });
+
+        modelBuilder.Entity("StockControl.API.Entidades.Pedido", b =>
+            {
+                b.Navigation("Items");
             });
 
         modelBuilder.Entity("StockControl.API.Entidades.Proveedor", b =>

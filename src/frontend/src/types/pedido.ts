@@ -11,7 +11,49 @@ export interface Pedido {
   montoTotal: number
   proveedorId: number
   nombreProveedor: string
+  /** Los pedidos cargados a mano nacen Recibido; los armados por productos, Pendiente. */
+  estado: EstadoPedido
+  /** ISO en UTC, null mientras está Pendiente. */
+  fechaRecepcion: string | null
+  /** Vacía en los pedidos cargados a mano (solo monto). */
+  items: PedidoItem[]
 }
+
+export type EstadoPedido = 'Pendiente' | 'Recibido'
+
+/** Una línea de un pedido armado (PedidoItemDTO). */
+export interface PedidoItem {
+  id: number
+  /** null si el producto se borró después de hacer el pedido. */
+  productoId: number | null
+  /** Copia del nombre al momento de pedir. */
+  nombreProducto: string
+  cantidadPedida: number
+  /** null mientras el pedido está Pendiente. */
+  cantidadRecibida: number | null
+  /** Costo unitario al pedir; tras la recepción, el costo real. */
+  precioCostoUnitario: number
+}
+
+/** Body de POST /api/pedidos/armar (PedidoArmadoCreacionDTO). Nombre y costo los pone el backend. */
+export interface PedidoArmadoCreacion {
+  proveedorId: number
+  items: { productoId: number; cantidad: number }[]
+}
+
+/** Body de POST /api/pedidos/{id}/recibir (RecepcionPedidoDTO). */
+export interface RecepcionPedido {
+  items: {
+    pedidoItemId: number
+    /** 0 = no llegó. */
+    cantidadRecibida: number
+    /** Solo si vino con otro costo: también actualiza el PrecioCosto del producto. */
+    precioCosto?: number
+  }[]
+}
+
+/** Límite de cantidad por ítem (Range(1, 100000) en el backend). */
+export const PEDIDO_ITEM_CANTIDAD_MAX = 100_000
 
 /** Body de POST /api/pedidos y PUT /api/pedidos/{id} (PedidoCreacionDTO). */
 export interface PedidoCreacion {

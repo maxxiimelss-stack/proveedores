@@ -34,6 +34,8 @@ namespace StockControl.API.Utilidades
             CreateMap<Pedido, PedidoDTO>()
                 .ForMember(dto => dto.NombreProveedor,
                     opciones => opciones.MapFrom(entidad => entidad.Proveedor.RazonSocial));
+            // Solo salida: los ítems se arman a mano en PedidosController.Armar (nombre y costo salen de la base).
+            CreateMap<PedidoItem, PedidoItemDTO>();
 
             // ---------- Cuenta corriente (Fase 3) ----------
             // Fecha se asigna en el controller (UtcNow si no viene), igual que en Pedido.

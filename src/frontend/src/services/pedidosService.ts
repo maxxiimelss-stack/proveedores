@@ -1,12 +1,16 @@
 // Endpoints de PedidosController ([Route("api/pedidos")]).
-import type { Pedido, PedidoCreacion } from '../types'
+import type { Pedido, PedidoArmadoCreacion, PedidoCreacion, RecepcionPedido } from '../types'
 import { asegurarUtc } from '../utils/fechas'
 import { api } from './apiClient'
 
 const RUTA = '/pedidos'
 
-/** Normaliza la fecha que viene del backend para que siempre se interprete como UTC. */
-const normalizar = (pedido: Pedido): Pedido => ({ ...pedido, fecha: asegurarUtc(pedido.fecha) })
+/** Normaliza las fechas que vienen del backend para que siempre se interpreten como UTC. */
+const normalizar = (pedido: Pedido): Pedido => ({
+  ...pedido,
+  fecha: asegurarUtc(pedido.fecha),
+  fechaRecepcion: pedido.fechaRecepcion ? asegurarUtc(pedido.fechaRecepcion) : null,
+})
 
 export const pedidosService = {
   /** GET /api/pedidos — ya viene ordenado del más reciente al más antiguo. */
@@ -18,7 +22,16 @@ export const pedidosService = {
   /** POST /api/pedidos — devuelve el pedido creado (201 Created). */
   create: async (pedido: PedidoCreacion) => normalizar(await api.post<Pedido>(RUTA, pedido)),
 
-  /** PUT /api/pedidos/{id} — 204 No Content. Sin `fecha`, el backend conserva la actual. */
+  /** POST /api/pedidos/armar — crea un pedido Pendiente con sus productos (201 Created). */
+  armar: async (pedido: PedidoArmadoCreacion) => normalizar(await api.post<Pedido>(`${RUTA}/armar`, pedido)),
+
+  /**
+   * POST /api/pedidos/{id}/recibir — pasa a Recibido, suma el stock y actualiza costos. 204 No Content.
+   * 409 si ya estaba recibido (ej: lo recibieron desde otro celular).
+   */
+  recibir: (id: number, recepcion: RecepcionPedido) => api.post<void>(`${RUTA}/${id}/recibir`, recepcion),
+
+  /** PUT /api/pedidos/{id} — 204 No Content. Sin `fecha`, el backend conserva la actual. Solo pedidos cargados a mano. */
   update: (id: number, pedido: PedidoCreacion) => api.put(`${RUTA}/${id}`, pedido),
 
   /** DELETE /api/pedidos/{id} — baja física. 204 No Content. */

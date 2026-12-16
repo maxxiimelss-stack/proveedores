@@ -15,7 +15,16 @@ namespace StockControl.API.Datos
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
-        }    
+
+            // PedidoItem → Producto SIN cascada en la base (NO ACTION). SQL Server no permite dos caminos de
+            // cascada hacia la misma tabla: Proveedor → Pedido → PedidoItem y Proveedor → Producto → PedidoItem.
+            // Por eso ProductosController.Delete desvincula los ítems (ProductoId = null) antes de borrar.
+            modelBuilder.Entity<PedidoItem>()
+                .HasOne(i => i.Producto)
+                .WithMany()
+                .HasForeignKey(i => i.ProductoId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
+        }
 
         public DbSet<Pedido> Pedidos {get;set;} 
         public DbSet <Producto> Productos {get;set;}
@@ -23,5 +32,6 @@ namespace StockControl.API.Datos
         public DbSet<Usuario> Usuarios { get; set; }
         public DbSet<Factura> Facturas { get; set; }
         public DbSet<Pago> Pagos { get; set; }
+        public DbSet<PedidoItem> PedidoItems { get; set; }
     }
 }

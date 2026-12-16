@@ -1,6 +1,6 @@
 // Alertas de GET /api/productos/bajo-stock, agrupadas por proveedor:
 // así un solo mensaje de WhatsApp pide todos los productos faltantes de ese proveedor.
-import { ArrowRight, MessageCircle, PackageCheck, TriangleAlert } from 'lucide-react'
+import { ArrowRight, MessageCircle, PackageCheck, PackagePlus, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 import { useApi } from '../../hooks/useApi'
 import { productosService } from '../../services'
@@ -74,7 +74,12 @@ export function AlertasBajoStock() {
                 </li>
               ))}
             </ul>
-            <div className="border-t border-zinc-800 p-3">
+            <div className="grid grid-cols-2 gap-2 border-t border-zinc-800 p-3">
+              {/* Atajo a "Armar pedido" con el proveedor ya elegido y sus faltantes precargados. */}
+              <Link to={`/pedidos/armar?proveedorId=${grupo.proveedorId}`} className={clasesBoton('primario')}>
+                <PackagePlus className="size-4" aria-hidden />
+                Armar pedido
+              </Link>
               <a
                 href={crearLinkWhatsApp(
                   grupo.telefonoProveedor,
@@ -82,10 +87,10 @@ export function AlertasBajoStock() {
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${clasesBoton('whatsapp')} w-full`}
+                className={clasesBoton('whatsapp')}
               >
                 <MessageCircle className="size-4" aria-hidden />
-                Pedir por WhatsApp
+                WhatsApp
               </a>
             </div>
           </article>

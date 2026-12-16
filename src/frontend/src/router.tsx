@@ -4,6 +4,7 @@
 import { createBrowserRouter } from 'react-router'
 import { RutaProtegida } from './components/auth/RutaProtegida'
 import { Layout } from './components/layout/Layout'
+import { ArmarPedidoPage } from './pages/ArmarPedidoPage'
 import { CuentaCorrientePage } from './pages/CuentaCorrientePage'
 import { InicioPage } from './pages/InicioPage'
 import { LoginPage } from './pages/LoginPage'
@@ -29,6 +30,8 @@ export const router = createBrowserRouter([
           // Ruta con parámetro, como [HttpGet("{id:int}")]: el id se lee con useParams() en la página.
           { path: 'proveedores/:id/cuenta-corriente', element: <CuentaCorrientePage /> },
           { path: 'pedidos', element: <PedidosPage /> },
+          // Acepta ?proveedorId=5 para llegar con el proveedor ya elegido (desde las alertas de bajo stock).
+          { path: 'pedidos/armar', element: <ArmarPedidoPage /> },
           { path: '*', element: <NoEncontradoPage /> },
         ],
       },

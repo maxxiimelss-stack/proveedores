@@ -73,3 +73,27 @@ Content-Type: application/json
 DELETE {{StockControl.API_HostAddress}}/api/proveedores/1/cuenta-corriente/facturas/1
 
 ###
+
+### Armar pedido (nace Pendiente; nombre y costo de cada producto los pone el backend)
+POST {{StockControl.API_HostAddress}}/api/pedidos/armar
+Content-Type: application/json
+
+{
+  "proveedorId": 1,
+  "items": [
+    { "productoId": 1, "cantidad": 12 },
+    { "productoId": 2, "cantidad": 6 }
+  ]
+}
+
+### Recibir mercadería (los ítems que no se mandan = llegó todo al mismo costo)
+POST {{StockControl.API_HostAddress}}/api/pedidos/1/recibir
+Content-Type: application/json
+
+{
+  "items": [
+    { "pedidoItemId": 1, "cantidadRecibida": 10, "precioCosto": 1350.50 }
+  ]
+}
+
+###

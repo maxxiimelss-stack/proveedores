@@ -93,14 +93,23 @@ namespace StockControl.API.Controllers
         [HttpDelete("{id:int}")]
         public async Task<ActionResult> Delete (int id)
         {
+            // Los pedidos que lo incluían conservan el ítem (con el nombre copiado), pero sin el vínculo:
+            // la FK PedidoItem → Producto no tiene cascada en la base (ver ApplicationDbContext).
+            await using var transaccion = await context.Database.BeginTransactionAsync();
+
+            await context.PedidoItems
+                .Where(i => i.ProductoId == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.ProductoId, (int?)null));
+
             var registrosActualizados = await context.Productos
                 .Where(p => p.Id == id )
-                .ExecuteDeleteAsync(); 
+                .ExecuteDeleteAsync();
             if (registrosActualizados == 0)
             {
                 return NotFound();
             }
 
+            await transaccion.CommitAsync();
             return NoContent();
 
         }

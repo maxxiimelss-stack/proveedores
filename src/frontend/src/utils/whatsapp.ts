@@ -13,3 +13,25 @@ export function crearMensajePedido(nombresProductos: string[]): string {
   const lista = nombresProductos.map((nombre) => `- ${nombre}`).join('\n')
   return `¡Hola! ¿Cómo están? Les quería hacer un pedido de:\n${lista}\n¡Gracias!`
 }
+
+/**
+ * Mensaje de pedido CON cantidades y SIN precios (los costos son solo para control interno).
+ * Ej: "¡Hola Distribuidora Sur! ¿Cómo andan? Les paso el pedido:\n• 12 x Azúcar 1 kg\n...\n¡Muchas gracias!"
+ */
+export function crearMensajePedidoConCantidades(
+  nombreProveedor: string,
+  items: { cantidad: number; nombre: string }[],
+): string {
+  const lista = items.map((item) => `• ${item.cantidad} x ${item.nombre}`).join('\n')
+  return `¡Hola ${nombreProveedor}! ¿Cómo andan? Les paso el pedido:\n\n${lista}\n\n¡Muchas gracias!`
+}
+
+/** Copia texto al portapapeles. Devuelve false si el navegador no lo permite (ej: sin HTTPS). */
+export async function copiarAlPortapapeles(texto: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(texto)
+    return true
+  } catch {
+    return false
+  }
+}
