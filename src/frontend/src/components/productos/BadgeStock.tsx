@@ -12,12 +12,12 @@ interface BadgeStockProps {
 
 const ESTILOS: Record<EstadoStock, { tono: TonoBadge; texto: string; ayuda?: string }> = {
   sinStock: { tono: 'peligro', texto: 'Sin stock' },
-  bajo: { tono: 'peligro', texto: 'Bajo stock' },
+  bajo: { tono: 'aviso', texto: 'Bajo stock' },
   sinConfigurar: { tono: 'neutro', texto: 'Stock 0', ayuda: 'Sin stock mínimo configurado: no genera alertas.' },
   ok: { tono: 'exito', texto: 'OK' },
 }
 
-/** Pill de estado del stock. Rojo SOLO para alertas reales (hay un mínimo y no se llega); el resto, tonos calmos. */
+/** Pill de estado del stock. Coral solo para lo crítico (sin stock), ámbar para bajo stock; el resto, tonos calmos. */
 export function BadgeStock({ producto, mostrarOk = false, stockCeroEsAlerta = false }: BadgeStockProps) {
   const estado = estadoStock(producto, stockCeroEsAlerta)
   if (estado === 'ok' && !mostrarOk) return null

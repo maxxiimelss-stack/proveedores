@@ -23,17 +23,17 @@ export function ResumenCuenta({ cuenta }: { cuenta: CuentaCorriente }) {
   ]
 
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-borde bg-borde shadow-sm shadow-sombra lg:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-borde bg-borde sombra-tarjeta lg:grid-cols-4">
       {cifras.map((c) => (
         <div key={c.etiqueta} className="bg-surface px-4 py-3.5">
           <dt className="text-xs text-texto-3">{c.etiqueta}</dt>
-          <dd className="mt-0.5 truncate text-lg font-semibold tracking-tight text-texto tabular-nums">{formatearMoneda(c.valor)}</dd>
+          <dd className="cifra mt-1 truncate text-lg font-medium text-texto">{formatearMoneda(c.valor)}</dd>
         </div>
       ))}
       <div className="bg-surface px-4 py-3.5">
         <dt className="text-xs text-texto-3">{saldo.etiqueta}</dt>
-        <dd className="mt-0.5 flex items-center gap-2 text-2xl font-semibold tracking-tight text-texto tabular-nums">
-          <span className="truncate">{formatearMoneda(saldo.valor)}</span>
+        <dd className="mt-1 flex items-center gap-2.5 text-2xl font-medium text-texto">
+          <span className="cifra truncate">{formatearMoneda(saldo.valor)}</span>
           <span className={clasesBadge(saldo.pill.tono)}>{saldo.pill.texto}</span>
         </dd>
       </div>

@@ -14,6 +14,7 @@ import {
 import { desdeInputFechaHora } from '../../utils/fechas'
 import { erroresDeCampos, propsAccesibles } from '../../utils/formularios'
 import { Boton } from '../ui/Boton'
+import { PieFormulario } from '../ui/PieFormulario'
 import { Campo } from '../ui/Campo'
 import { CLASE_INPUT } from '../ui/estilos'
 import { AvisoError } from '../ui/Estados'
@@ -212,14 +213,14 @@ export function MovimientoForm({ tipo, onGuardar, onCancelar }: MovimientoFormPr
 
       {errorGeneral && <AvisoError mensaje={errorGeneral} />}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <PieFormulario>
         <Boton variante="secundario" onClick={onCancelar} disabled={guardando}>
           Cancelar
         </Boton>
         <Boton type="submit" cargando={guardando}>
           {textos.botonGuardar}
         </Boton>
-      </div>
+      </PieFormulario>
     </form>
   )
 }

@@ -12,8 +12,10 @@ import {
 import { parsearPorcentaje } from '../../utils/costos'
 import { erroresDeCampos, propsAccesibles } from '../../utils/formularios'
 import { Boton } from '../ui/Boton'
+import { PieFormulario } from '../ui/PieFormulario'
 import { Campo } from '../ui/Campo'
-import { CLASE_CHECKBOX, CLASE_INPUT } from '../ui/estilos'
+import { CLASE_INPUT } from '../ui/estilos'
+import { Interruptor } from '../ui/Interruptor'
 import { AvisoError } from '../ui/Estados'
 
 interface ProveedorFormProps {
@@ -108,68 +110,53 @@ export function ProveedorForm({ inicial, onGuardar, onCancelar }: ProveedorFormP
         />
       </Campo>
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-borde bg-app p-3 transition-colors hover:border-borde-fuerte">
-        <input
-          type="checkbox"
-          className={`mt-0.5 ${CLASE_CHECKBOX}`}
-          checked={esContraBoleta}
-          onChange={(e) => setEsContraBoleta(e.target.checked)}
-        />
-        <span>
-          <span className="block text-sm font-medium text-texto">Contra boleta</span>
-          <span className="mt-0.5 block text-xs text-texto-3">
-            Se le paga al recibir la mercadería: la recepción propone registrar factura y pago juntos.
-          </span>
-        </span>
-      </label>
-
-      <fieldset className="flex flex-col gap-3 rounded-lg border border-borde p-3">
-        <legend className="px-1 text-[13px] font-medium text-texto-2">Precios del remito</legend>
-
-        <Campo
-          etiqueta="Descuento habitual (%)"
-          htmlFor="proveedor-descuento"
-          error={errores.descuentoHabitual}
-          ayuda="Se precarga al recibir mercadería. Dejalo vacío si no hace descuento."
-        >
-          <input
-            {...propsAccesibles('proveedor-descuento', errores.descuentoHabitual, true)}
-            className={`${CLASE_INPUT} tabular-nums sm:max-w-40`}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            value={descuento}
-            onChange={(e) => setDescuento(e.target.value)}
-            placeholder="Ej: 10"
+      {/* Condiciones comerciales: filas livianas con switch a la derecha, separadas por hair-lines. */}
+      <fieldset className="mt-2">
+        <legend className="etiqueta mb-1">Condiciones comerciales</legend>
+        <div className="divide-y divide-borde border-y border-borde">
+          <Interruptor
+            etiqueta="Contra boleta"
+            descripcion="Se le paga al recibir la mercadería: la recepción propone registrar factura y pago juntos."
+            activo={esContraBoleta}
+            onCambiar={setEsContraBoleta}
           />
-        </Campo>
-
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            className={`mt-0.5 ${CLASE_CHECKBOX}`}
-            checked={preciosSinIva}
-            onChange={(e) => setPreciosSinIva(e.target.checked)}
+          <Interruptor
+            etiqueta="Precios sin IVA"
+            descripcion="Sus listas y remitos vienen netos: al recibir se precarga IVA 21%."
+            activo={preciosSinIva}
+            onCambiar={setPreciosSinIva}
           />
-          <span>
-            <span className="block text-sm font-medium text-texto">Precios sin IVA</span>
-            <span className="mt-0.5 block text-xs text-texto-3">
-              Sus listas y remitos vienen netos: al recibir se precarga IVA 21%.
-            </span>
-          </span>
-        </label>
+        </div>
       </fieldset>
+
+      <Campo
+        etiqueta="Descuento habitual (%)"
+        htmlFor="proveedor-descuento"
+        error={errores.descuentoHabitual}
+        ayuda="Se precarga al recibir mercadería. Dejalo vacío si no hace descuento."
+      >
+        <input
+          {...propsAccesibles('proveedor-descuento', errores.descuentoHabitual, true)}
+          className={`${CLASE_INPUT} cifra sm:max-w-40`}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          value={descuento}
+          onChange={(e) => setDescuento(e.target.value)}
+          placeholder="Ej: 10"
+        />
+      </Campo>
 
       {errorGeneral && <AvisoError mensaje={errorGeneral} />}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <PieFormulario>
         <Boton variante="secundario" onClick={onCancelar} disabled={guardando}>
           Cancelar
         </Boton>
         <Boton type="submit" cargando={guardando}>
           {inicial ? 'Guardar cambios' : 'Crear proveedor'}
         </Boton>
-      </div>
+      </PieFormulario>
     </form>
   )
 }

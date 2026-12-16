@@ -40,7 +40,7 @@ export function MovimientoItem({ movimiento, onAnular }: MovimientoItemProps) {
         </p>
         <p className="mt-0.5 truncate text-xs text-texto-3 tabular-nums">
           <span className="sr-only">{estilo.nombre}, </span>
-          <time dateTime={movimiento.fecha}>
+          <time dateTime={movimiento.fecha} className="cifra">
             {formatearFechaCorta(movimiento.fecha)} {formatearHora(movimiento.fecha)} h
           </time>
           {movimiento.referencia && <> · {movimiento.referencia}</>}
@@ -48,12 +48,12 @@ export function MovimientoItem({ movimiento, onAnular }: MovimientoItemProps) {
       </div>
 
       <div className="shrink-0 text-right">
-        <p className={`text-sm font-semibold tabular-nums ${movimiento.anulado ? 'text-texto-3 line-through' : estilo.monto}`}>
+        <p className={`cifra text-sm font-medium ${movimiento.anulado ? 'text-texto-3 line-through' : estilo.monto}`}>
           {estilo.signo} {formatearMoneda(movimiento.monto)}
         </p>
         {/* El saldo acumulado de un anulado es igual al de la fila anterior: no aporta, se oculta. */}
         {!movimiento.anulado && (
-          <p className="mt-0.5 text-xs text-texto-3 tabular-nums">Saldo {formatearMoneda(movimiento.saldoAcumulado)}</p>
+          <p className="mt-0.5 text-xs text-texto-3 tabular-nums">Saldo <span className="cifra">{formatearMoneda(movimiento.saldoAcumulado)}</span></p>
         )}
       </div>
 

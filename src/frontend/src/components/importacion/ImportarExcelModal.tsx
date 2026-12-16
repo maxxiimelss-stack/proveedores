@@ -179,14 +179,14 @@ function ZonaArchivo({ analizando, onElegir }: { analizando: boolean; onElegir: 
       }}
       onDragLeave={() => setArrastrando(false)}
       onDrop={soltar}
-      className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors has-[:focus-visible]:border-acento ${
-        arrastrando ? 'border-texto-3 bg-elevated' : 'border-borde-fuerte hover:border-texto-3 hover:bg-elevated/50'
+      className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border border-dashed px-6 py-12 text-center transition-colors duration-200 has-[:focus-visible]:border-texto/50 ${
+        arrastrando ? 'border-texto/40 bg-texto/[0.04]' : 'border-texto/20 hover:border-texto/35 hover:bg-texto/[0.02]'
       } ${analizando ? 'pointer-events-none opacity-60' : ''}`}
     >
-      <span className="grid size-10 place-items-center rounded-full bg-elevated">
-        <Upload className={`size-5 text-texto-2 ${analizando ? 'animate-pulse' : ''}`} aria-hidden />
+      <span className="mb-2 grid size-10 place-items-center rounded-full bg-texto/[0.05]">
+        <Upload className={`size-[18px] text-texto-2 ${analizando ? 'animate-pulse' : ''}`} aria-hidden />
       </span>
-      <span className="text-sm font-medium text-texto">
+      <span className="text-sm text-texto">
         {analizando ? 'Leyendo el archivo...' : 'Arrastrá el Excel acá o hacé click para elegirlo'}
       </span>
       <span className="text-xs text-texto-3">.xlsx o .csv · hasta 5 MB · se lee la primera hoja con datos</span>
@@ -220,7 +220,7 @@ function VistaPrevia({ preview }: { preview: Preview }) {
         {cifras.map((c) => (
           <div key={c.etiqueta} className="bg-surface px-3 py-2.5">
             <dt className="text-xs text-texto-3">{c.etiqueta}</dt>
-            <dd className="text-lg font-semibold text-texto tabular-nums">{c.valor}</dd>
+            <dd className="cifra text-lg font-medium text-texto">{c.valor}</dd>
           </div>
         ))}
       </dl>
@@ -361,7 +361,7 @@ function VistaPrevia({ preview }: { preview: Preview }) {
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 text-[13px] font-semibold text-texto">{titulo}</h3>
+      <h3 className="etiqueta mb-2.5">{titulo}</h3>
       {children}
     </section>
   )
@@ -370,7 +370,7 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
 function TablaMuestra({ total, children }: { total: number; children: ReactNode }) {
   return (
     <div className="overflow-hidden rounded-lg border border-borde">
-      <table className="w-full table-fixed text-sm tabular-nums [&_tbody_tr]:border-t [&_tbody_tr]:border-borde">{children}</table>
+      <table className="w-full table-fixed text-sm [&_tbody_tr]:border-t [&_tbody_tr]:border-borde">{children}</table>
       {total > MUESTRA && (
         <p className="border-t border-borde bg-app px-3 py-2 text-xs text-texto-3">y {total - MUESTRA} más…</p>
       )}
@@ -379,18 +379,18 @@ function TablaMuestra({ total, children }: { total: number; children: ReactNode 
 }
 
 const Th = ({ children, derecha }: { children: ReactNode; derecha?: boolean }) => (
-  <th className={`bg-app px-3 py-2 text-xs font-medium text-texto-3 ${derecha ? 'w-28 text-right sm:w-32' : 'text-left'}`}>{children}</th>
+  <th className={`etiqueta bg-app px-3 py-2 ${derecha ? 'w-28 text-right sm:w-32' : 'text-left'}`}>{children}</th>
 )
 
 const Td = ({ children, derecha }: { children: ReactNode; derecha?: boolean }) => (
-  <td className={`px-3 py-2 align-top ${derecha ? 'text-right whitespace-nowrap' : 'min-w-0'}`}>{children}</td>
+  <td className={`px-3 py-2 align-top ${derecha ? 'cifra text-right text-[13px] whitespace-nowrap' : 'min-w-0'}`}>{children}</td>
 )
 
 function ListaFilas({ titulo, filas }: { titulo: string; filas: FilaAviso[] }) {
   return (
     // <details> nativo: se pliega sin estado de React. Abierto de entrada solo si son pocas.
     <details open={filas.length <= 5} className="group rounded-lg border border-borde">
-      <summary className="cursor-pointer list-none px-3 py-2.5 text-[13px] font-semibold text-texto select-none marker:hidden">
+      <summary className="cursor-pointer list-none px-3 py-2.5 text-[13px] font-medium text-texto select-none marker:hidden">
         <span className="mr-1.5 inline-block text-texto-3 transition-transform group-open:rotate-90">›</span>
         {titulo} ({filas.length})
       </summary>

@@ -116,7 +116,7 @@ export function CuentaCorrientePage() {
         <ResumenCuenta cuenta={cuenta.data} />
 
         <section aria-labelledby="titulo-historial">
-          <h2 id="titulo-historial" className="mb-2.5 px-1 text-[11px] font-medium tracking-wider text-texto-3 uppercase">
+          <h2 id="titulo-historial" className="etiqueta mb-3 px-1">
             Historial
           </h2>
           {movimientos.length === 0 ? (
@@ -126,7 +126,7 @@ export function CuentaCorrientePage() {
               descripcion="Cargá las facturas del proveedor, los pagos que le hagas y las notas de crédito: el saldo se calcula solo."
             />
           ) : (
-            <ul className="divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-surface shadow-sm shadow-sombra">
+            <ul className="divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-surface sombra-tarjeta">
               {movimientos.map((movimiento) => (
                 // Factura 3, Pago 3 y Nota de crédito 3 pueden convivir: la key combina tipo e id.
                 <MovimientoItem
@@ -163,7 +163,7 @@ export function CuentaCorrientePage() {
 
       {contenido}
 
-      <Modal abierto={formulario !== null} titulo={formulario ? TEXTOS[formulario].tituloAlta : ''} onCerrar={() => setFormulario(null)}>
+      <Modal abierto={formulario !== null} titulo={formulario ? TEXTOS[formulario].tituloAlta : ''} onCerrar={() => setFormulario(null)} variante="panel">
         {formulario && (
           <>
             {formulario === 'NotaCredito' && (

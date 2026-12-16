@@ -156,7 +156,7 @@ export function RecepcionForm({ pedido, proveedor, onConfirmar, onCancelar }: Re
                 <label className="flex flex-col gap-1 text-xs text-texto-3">
                   Entra al stock ({unidadStock})
                   <input
-                    className={`${CLASE_INPUT} tabular-nums`}
+                    className={`${CLASE_INPUT} cifra`}
                     type="text"
                     inputMode="decimal"
                     autoComplete="off"
@@ -170,7 +170,7 @@ export function RecepcionForm({ pedido, proveedor, onConfirmar, onCancelar }: Re
                 <label className="flex flex-col gap-1 text-xs text-texto-3">
                   Precio remito por {f.unidadStock ?? 'unidad'}
                   <input
-                    className={`${CLASE_INPUT} tabular-nums`}
+                    className={`${CLASE_INPUT} cifra`}
                     type="text"
                     inputMode="decimal"
                     autoComplete="off"
@@ -194,7 +194,7 @@ export function RecepcionForm({ pedido, proveedor, onConfirmar, onCancelar }: Re
                   {papel !== null ? (
                     <>
                       Costo final real{' '}
-                      <strong className="font-semibold text-texto">{formatearMoneda(final)}</strong>
+                      <strong className="cifra font-medium text-texto">{formatearMoneda(final)}</strong>
                       {final !== f.costoActual && <> (antes {formatearMoneda(f.costoActual)})</>}
                     </>
                   ) : (
@@ -209,7 +209,7 @@ export function RecepcionForm({ pedido, proveedor, onConfirmar, onCancelar }: Re
 
       <div className="flex items-center justify-between rounded-lg bg-elevated px-3 py-2.5 text-sm">
         <span className="text-texto-2">Costo real de la recepción</span>
-        <span className="text-base font-semibold text-texto tabular-nums">{formatearMoneda(total)}</span>
+        <span className="cifra text-base font-medium text-texto">{formatearMoneda(total)}</span>
       </div>
 
       <PanelCuentaCorriente

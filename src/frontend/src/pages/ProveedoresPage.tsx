@@ -90,7 +90,7 @@ export function ProveedoresPage() {
             Ningún proveedor coincide con "{busqueda.trim()}".
           </p>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {visibles.map((proveedor) => (
               <ProveedorCard
                 key={proveedor.id}
@@ -126,6 +126,7 @@ export function ProveedoresPage() {
         abierto={formulario !== null}
         titulo={formulario?.proveedor ? 'Editar proveedor' : 'Nuevo proveedor'}
         onCerrar={() => setFormulario(null)}
+        variante="panel"
       >
         <ProveedorForm inicial={formulario?.proveedor} onGuardar={guardar} onCancelar={() => setFormulario(null)} />
       </Modal>

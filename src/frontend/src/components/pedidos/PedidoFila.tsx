@@ -37,7 +37,7 @@ export function PedidoFila({ pedido, mostrarFecha = false, onRecibir, onCopiar, 
           )}
         </p>
         <p className="mt-0.5 truncate text-xs text-texto-3 tabular-nums">
-          <time dateTime={pedido.fecha}>
+          <time dateTime={pedido.fecha} className="cifra">
             {mostrarFecha ? fechaHora.format(new Date(pedido.fecha)) : formatearHora(pedido.fecha)} h
           </time>
           {cantidadItems > 0 && <> · {cantidadItems} {cantidadItems === 1 ? 'producto' : 'productos'}</>}
@@ -45,7 +45,7 @@ export function PedidoFila({ pedido, mostrarFecha = false, onRecibir, onCopiar, 
       </div>
 
       <div className="shrink-0 text-right">
-        <p className="text-sm font-semibold text-texto tabular-nums">{formatearMoneda(pedido.montoTotal)}</p>
+        <p className="cifra text-sm font-medium text-texto">{formatearMoneda(pedido.montoTotal)}</p>
         {pendiente && <p className="text-[11px] text-texto-3">estimado</p>}
       </div>
 

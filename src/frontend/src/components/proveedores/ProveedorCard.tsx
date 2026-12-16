@@ -1,11 +1,10 @@
-import { MessageCircle, Pencil, Phone, Receipt, Trash2, Wallet } from 'lucide-react'
+import { ArrowRight, MessageCircle, Pencil, Plus, Receipt, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Proveedor } from '../../types'
 import { formatearCantidad } from '../../utils/cantidades'
 import { formatearMoneda } from '../../utils/formato'
 import { crearLinkWhatsApp } from '../../utils/whatsapp'
-import { Boton } from '../ui/Boton'
-import { clasesBadge, clasesBoton } from '../ui/estilos'
+import { CLASE_TARJETA, clasesBadge, clasesBoton } from '../ui/estilos'
 
 interface ProveedorCardProps {
   proveedor: Proveedor
@@ -13,21 +12,38 @@ interface ProveedorCardProps {
   onEliminar: () => void
 }
 
+const BOTON_ICONO =
+  'grid size-8 place-items-center rounded-md text-texto-3 transition-colors hover:bg-texto/[0.06] ' +
+  'focus-visible:outline-1 focus-visible:outline-acento'
+
 export function ProveedorCard({ proveedor, onEditar, onEliminar }: ProveedorCardProps) {
+  const condiciones = proveedor.esContraBoleta || proveedor.descuentoHabitual > 0 || proveedor.preciosSinIva
+
   return (
-    <li className="flex flex-col gap-4 rounded-xl border border-borde bg-surface shadow-sm shadow-sombra p-4 transition-colors hover:border-borde-fuerte">
-      <div className="flex items-start justify-between gap-3">
+    <li className={`${CLASE_TARJETA} group flex flex-col transition-colors hover:border-borde-fuerte`}>
+      <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="min-w-0">
-          <p className="font-medium text-texto">{proveedor.razonSocial}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-texto-3 tabular-nums">
-            <Phone className="size-3.5" aria-hidden />
-            {/* Los proveedores creados por la importación de Excel llegan sin teléfono. */}
-            {proveedor.telefono ? `+${proveedor.telefono}` : <span className="italic">Sin teléfono</span>}
+          <p className="leading-snug font-medium text-pretty text-texto">{proveedor.razonSocial}</p>
+          <p className="mt-1 text-[13px] text-texto-3">
+            {proveedor.telefono ? (
+              <span className="cifra text-xs">+{proveedor.telefono}</span>
+            ) : (
+              // Los proveedores creados por la importación de Excel llegan sin teléfono: link sutil para cargarlo.
+              <button
+                type="button"
+                onClick={onEditar}
+                className="inline-flex items-center gap-1 text-texto-2 underline-offset-4 transition-colors hover:text-texto hover:underline"
+              >
+                <Plus className="size-3" aria-hidden />
+                Agregar teléfono
+              </button>
+            )}
           </p>
         </div>
+
         {/* Condiciones comerciales: se precargan al recibir mercadería. */}
-        {(proveedor.esContraBoleta || proveedor.descuentoHabitual > 0 || proveedor.preciosSinIva) && (
-          <div className="flex shrink-0 flex-col items-end gap-1">
+        {condiciones && (
+          <div className="flex flex-wrap gap-1.5">
             {proveedor.esContraBoleta && (
               <span className={clasesBadge('neutro')}>
                 <Receipt className="size-3" aria-hidden />
@@ -40,46 +56,60 @@ export function ProveedorCard({ proveedor, onEditar, onEliminar }: ProveedorCard
             {proveedor.preciosSinIva && <span className={clasesBadge('neutro')}>Precios sin IVA</span>}
           </div>
         )}
+
+        {/* Métricas del mes: una fila liviana separada por una hair-line, sin cajas. */}
+        <dl className="mt-auto grid grid-cols-2 gap-4 border-t border-borde pt-4">
+          <div>
+            <dt className="etiqueta">Pedidos</dt>
+            <dd className="cifra mt-1 text-base text-texto">{proveedor.pedidosMes}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="etiqueta">Monto del mes</dt>
+            <dd className="cifra mt-1 truncate text-base text-texto">{formatearMoneda(proveedor.montoMes)}</dd>
+          </div>
+        </dl>
       </div>
 
-      {/* Métricas del mes corriente, calculadas por el backend */}
-      <dl className="grid grid-cols-2 divide-x divide-borde rounded-lg border border-borde bg-app/60">
-        <div className="px-3 py-2.5">
-          <dt className="text-xs text-texto-3">Pedidos del mes</dt>
-          <dd className="mt-0.5 text-lg font-semibold tracking-tight text-texto tabular-nums">{proveedor.pedidosMes}</dd>
-        </div>
-        <div className="min-w-0 px-3 py-2.5">
-          <dt className="text-xs text-texto-3">Monto del mes</dt>
-          <dd className="mt-0.5 truncate text-lg font-semibold tracking-tight text-texto tabular-nums">{formatearMoneda(proveedor.montoMes)}</dd>
-        </div>
-      </dl>
-
-      {/* Fila propia (y no junto a WhatsApp) para que en el celu no se apriete la fila de acciones. */}
-      <Link to={`/proveedores/${proveedor.id}/cuenta-corriente`} className={`${clasesBoton('secundario')} w-full`}>
-        <Wallet className="size-4" aria-hidden />
-        Ver cuenta corriente
-      </Link>
-
-      <div className="flex items-center gap-1">
-        {proveedor.telefono ? (
-          <a
-            href={crearLinkWhatsApp(proveedor.telefono)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${clasesBoton('whatsapp')} flex-1 sm:flex-none`}
+      {/* Pie discreto: cuenta corriente a la izquierda, acciones atenuadas a la derecha. */}
+      <div className="flex items-center gap-1 border-t border-borde px-3 py-2">
+        <Link
+          to={`/proveedores/${proveedor.id}/cuenta-corriente`}
+          className={`${clasesBoton('fantasma')} group/cc h-8 px-2.5 text-[13px]`}
+        >
+          Cuenta corriente
+          <ArrowRight className="size-3.5 transition-transform group-hover/cc:translate-x-0.5" aria-hidden />
+        </Link>
+        <div className="ml-auto flex items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          {proveedor.telefono && (
+            <a
+              href={crearLinkWhatsApp(proveedor.telefono)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${BOTON_ICONO} hover:text-exito`}
+              aria-label={`Escribirle a ${proveedor.razonSocial} por WhatsApp`}
+              title="WhatsApp"
+            >
+              <MessageCircle className="size-4" aria-hidden />
+            </a>
+          )}
+          <button
+            type="button"
+            className={`${BOTON_ICONO} hover:text-texto`}
+            aria-label={`Editar ${proveedor.razonSocial}`}
+            title="Editar"
+            onClick={onEditar}
           >
-            <MessageCircle className="size-4" aria-hidden />
-            WhatsApp
-          </a>
-        ) : (
-          // Sin teléfono no hay a quién escribirle: el botón lleva directo a cargarlo.
-          <Boton variante="secundario" icono={Phone} onClick={onEditar} className="flex-1 sm:flex-none">
-            Cargar teléfono
-          </Boton>
-        )}
-        <div className="ml-auto flex gap-1">
-          <Boton variante="fantasma" icono={Pencil} aria-label={`Editar ${proveedor.razonSocial}`} onClick={onEditar} />
-          <Boton variante="fantasma" icono={Trash2} aria-label={`Dar de baja ${proveedor.razonSocial}`} onClick={onEliminar} />
+            <Pencil className="size-4" aria-hidden />
+          </button>
+          <button
+            type="button"
+            className={`${BOTON_ICONO} hover:text-peligro`}
+            aria-label={`Dar de baja ${proveedor.razonSocial}`}
+            title="Dar de baja"
+            onClick={onEliminar}
+          >
+            <Trash2 className="size-4" aria-hidden />
+          </button>
         </div>
       </div>
     </li>

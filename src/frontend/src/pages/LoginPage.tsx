@@ -53,25 +53,25 @@ export function LoginPage() {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10">
-      {/* Halo naranja muy sutil detrás de la tarjeta */}
+      {/* Halo neutro muy sutil detrás de la tarjeta */}
       <div
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-acento/[0.06] blur-3xl"
+        className="pointer-events-none absolute top-1/2 left-1/2 size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-texto/[0.04] blur-3xl"
       />
 
       <main className="relative w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="grid size-11 place-items-center rounded-xl bg-acento text-sobre-acento shadow-lg shadow-acento/20">
-            <Boxes className="size-6" strokeWidth={2.25} aria-hidden />
+          <span className="grid size-11 place-items-center rounded-xl bg-primario text-sobre-primario">
+            <Boxes className="size-6" strokeWidth={2} aria-hidden />
           </span>
-          <h1 className="mt-4 text-xl font-semibold tracking-tight text-texto">Control de Stock</h1>
+          <h1 className="mt-4 text-xl font-medium tracking-[-0.025em] text-texto">Control de Stock</h1>
           <p className="mt-1 text-sm text-texto-3">Ingresá para continuar</p>
         </div>
 
         <form
           onSubmit={enviar}
           noValidate
-          className="flex flex-col gap-4 rounded-xl border border-borde bg-surface shadow-sm shadow-sombra p-5 sm:p-6"
+          className="flex flex-col gap-4 rounded-xl border border-borde bg-surface sombra-tarjeta p-5 sm:p-6"
         >
           <Campo etiqueta="Usuario" htmlFor="login-usuario">
             <input

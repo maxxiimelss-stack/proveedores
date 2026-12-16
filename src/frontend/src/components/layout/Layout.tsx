@@ -18,10 +18,11 @@ function BotonSalir() {
 function Logo() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="grid size-7 place-items-center rounded-md bg-acento text-sobre-acento">
-        <Boxes className="size-4" strokeWidth={2.25} aria-hidden />
+      {/* Isotipo monocromo: cuadro claro con ícono oscuro en modo oscuro, invertido en claro. */}
+      <span className="grid size-7 place-items-center rounded-md bg-primario text-sobre-primario">
+        <Boxes className="size-4" strokeWidth={2} aria-hidden />
       </span>
-      <span className="text-[15px] font-semibold tracking-tight text-texto">Control de Stock</span>
+      <span className="text-[15px] font-medium tracking-[-0.02em] text-texto">Control de Stock</span>
     </div>
   )
 }
@@ -32,13 +33,13 @@ export function Layout() {
   return (
     <div className="min-h-dvh md:flex">
       {/* Barra lateral: solo PC */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-borde bg-surface md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-borde bg-sidebar md:flex">
         <div className="flex h-16 items-center justify-between pr-3 pl-5">
           <Logo />
           <BotonTema />
         </div>
         <nav aria-label="Principal" className="flex flex-col gap-0.5 px-3 py-2">
-          <p className="px-2.5 pb-2 text-[11px] font-medium tracking-wider text-texto-3 uppercase">Menú</p>
+          <p className="etiqueta px-2.5 pb-2">Menú</p>
           {ITEMS_NAVEGACION.map(({ ruta, etiqueta, icono: Icono }) => (
             <NavLink
               key={ruta}
@@ -46,14 +47,14 @@ export function Layout() {
               end={ruta === '/'}
               className={({ isActive }) =>
                 `group flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm font-medium transition-colors ${
-                  isActive ? 'bg-elevated text-texto' : 'text-texto-2 hover:bg-elevated/60 hover:text-texto'
+                  isActive ? 'bg-texto/[0.06] text-texto' : 'text-texto-2 hover:bg-texto/[0.04] hover:text-texto'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
                   <Icono
-                    className={`size-4 transition-colors ${isActive ? 'text-acento' : 'text-texto-3 group-hover:text-texto-2'}`}
+                    className={`size-4 transition-colors ${isActive ? 'text-texto' : 'text-texto-3 group-hover:text-texto-2'}`}
                     aria-hidden
                   />
                   {etiqueta}
@@ -78,7 +79,7 @@ export function Layout() {
 
       <div className="min-w-0 flex-1">
         {/* Encabezado: solo celu */}
-        <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-borde bg-app/80 px-4 backdrop-blur-md md:hidden">
+        <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-borde bg-sidebar/80 px-4 backdrop-blur-md md:hidden">
           <Logo />
           <div className="flex items-center gap-1">
             <BotonTema />
@@ -86,9 +87,9 @@ export function Layout() {
           </div>
         </header>
 
-        {/* max-w-6xl centrado: en pantallas grandes el contenido no se estira ni queda pegado a un costado.
+        {/* max-w-[1400px] centrado: aprovecha el ancho de los monitores grandes sin estirar las líneas de texto.
             pb-28 en celu deja lugar para que la barra inferior no tape el final del contenido. */}
-        <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 md:px-8 md:pt-10 md:pb-12 xl:px-10">
+        <main className="mx-auto w-full max-w-[1400px] px-4 pt-6 pb-28 sm:px-6 md:px-8 md:py-8">
           <Outlet />
         </main>
       </div>
@@ -96,7 +97,7 @@ export function Layout() {
       {/* Barra de pestañas inferior: solo celu */}
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-borde bg-app/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-borde bg-sidebar/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         {ITEMS_NAVEGACION.map(({ ruta, etiqueta, icono: Icono }) => (
           <NavLink
@@ -111,12 +112,12 @@ export function Layout() {
           >
             {({ isActive }) => (
               <>
-                {/* Indicador naranja sutil arriba de la pestaña activa */}
+                {/* Indicador fino arriba de la pestaña activa */}
                 <span
                   aria-hidden
-                  className={`absolute top-0 h-0.5 w-8 rounded-full bg-acento transition-opacity ${isActive ? 'opacity-100' : 'opacity-0'}`}
+                  className={`absolute top-0 h-px w-8 rounded-full bg-texto transition-opacity ${isActive ? 'opacity-100' : 'opacity-0'}`}
                 />
-                <Icono className={`size-5 ${isActive ? 'text-acento' : ''}`} aria-hidden />
+                <Icono className="size-5" strokeWidth={isActive ? 2 : 1.75} aria-hidden />
                 {etiqueta}
               </>
             )}

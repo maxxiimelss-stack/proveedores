@@ -3,24 +3,31 @@
 /*
  * Tema claro / oscuro con CSS Variables semánticas.
  *
- * 1. Las variables (--bg-app, --text-primary, --accent...) tienen un valor por tema:
- *    :root = claro, .dark = oscuro. La clase .dark la pone en <html> el script de index.html
- *    (antes de pintar, para que no "parpadee") y después hooks/useTema.ts al tocar el botón Sol/Luna.
- * 2. @theme inline las expone como colores de Tailwind: bg-app, bg-surface, text-texto, border-borde,
- *    bg-acento... Así los componentes NUNCA nombran un color fijo (zinc-900, orange-500): nombran un ROL,
- *    y el tema decide el color. Cambiar la paleta entera = tocar solo este archivo.
+ * 1. Las variables (--bg-app, --text-primary...) tienen un valor por tema: :root = claro, .dark = oscuro.
+ *    La clase .dark la pone en <html> el script de index.html (antes de pintar, para que no "parpadee")
+ *    y después hooks/useTema.ts al tocar el botón Sol/Luna.
+ * 2. @theme inline las expone como colores de Tailwind: bg-app, bg-surface, text-texto, border-borde...
+ *    Los componentes NUNCA nombran un color fijo: nombran un ROL y el tema decide el color.
+ *    Cambiar la paleta entera = tocar solo este archivo.
  *
- * Contraste (WCAG) verificado: texto principal y secundario ≥ 6,5:1 y texto atenuado ≥ 4,5:1 sobre
- * las superficies en los dos temas. Los estados (éxito, aviso, peligro, info) ≥ 4,5:1 sobre su propio tinte.
+ * Paleta: neutros puros (escala Zinc), sin tinte azul. La identidad es MONOCROMA: los "acentos"
+ * (logo, menú activo, foco) son blanco hueso en oscuro y carbón en claro. El color queda solo
+ * para estados (salvia = OK, ámbar = bajo stock, coral = crítico / destructivo), siempre desaturados.
+ *
+ * Contraste (WCAG AA) verificado en los dos temas: texto principal ≥ 17:1, secundario ≥ 7:1, atenuado ≥ 4,5:1
+ * (por eso el atenuado es zinc-500 y no zinc-400) y cada estado ≥ 4,5:1 sobre su propio tinte.
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Solo para cifras: precios, montos, stocks y fechas. */
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   /* Superficies */
   --color-app: var(--bg-app);
+  --color-sidebar: var(--bg-sidebar);
   --color-surface: var(--bg-surface);
   --color-elevated: var(--bg-elevated);
   --color-borde: var(--border-subtle);
@@ -31,14 +38,14 @@
   --color-texto-2: var(--text-secondary);
   --color-texto-3: var(--text-muted);
 
-  /* Acento (terracota) */
+  /* "Acento": monocromo (identidad, menú activo, foco). Se mantiene el nombre para no tocar cada componente. */
   --color-acento: var(--accent);
   --color-acento-hover: var(--accent-hover);
   --color-acento-suave: var(--accent-soft);
   --color-acento-texto: var(--accent-text);
   --color-sobre-acento: var(--on-accent);
 
-  /* Botón primario MONOCROMO (carbón en claro, blanco hueso en oscuro): el acento queda para detalles. */
+  /* Botón primario */
   --color-primario: var(--primary);
   --color-primario-hover: var(--primary-hover);
   --color-sobre-primario: var(--on-primary);
@@ -56,84 +63,109 @@
 }
 
 @layer base {
-  /* ---------- Modo claro (por defecto): limpio y luminoso ---------- */
+  /* ---------- Modo claro: minimalista luminoso, tipo galería ---------- */
   :root {
     color-scheme: light;
 
-    --bg-app: #f8f9fb;
+    --bg-app: #fafafa;
+    --bg-sidebar: #ffffff;
     --bg-surface: #ffffff;
-    --bg-elevated: #f3f4f6;
-    --border-subtle: #e5e7eb;
-    --border-strong: #d1d5db;
+    --bg-elevated: #f4f4f5;
+    --border-subtle: rgb(0 0 0 / 0.07);
+    --border-strong: rgb(0 0 0 / 0.14);
 
-    --text-primary: #111827;
-    --text-secondary: #4b5563;
-    --text-muted: #6b7280;
+    --text-primary: #09090b;
+    --text-secondary: #52525b;
+    --text-muted: #71717a; /* zinc-500: #A1A1AA daba 2,6:1 sobre blanco (ilegible en etiquetas de 11 px) */
 
-    --accent: #c25934;
-    --accent-hover: #a84826;
-    --accent-soft: #fdf3ef;
-    --accent-text: #a84826;
-    --on-accent: #ffffff;
+    --accent: #09090b;
+    --accent-hover: #27272a;
+    --accent-soft: rgb(0 0 0 / 0.04);
+    --accent-text: #09090b;
+    --on-accent: #fafafa;
 
-    --primary: #111827;
-    --primary-hover: #1f2937;
-    --on-primary: #ffffff;
+    --primary: #09090b;
+    --primary-hover: #27272a;
+    --on-primary: #fafafa;
 
-    --success: #3d7a58; /* verde salvia */
-    --warning: #8f6412; /* ámbar suave */
-    --danger: #b04450; /* coral apagado */
-    --danger-solid: #b04450;
-    --info: #476189; /* azul pizarra */
+    --success: #436e53; /* verde salvia */
+    --warning: #7a5d18; /* ámbar suave */
+    --danger: #a84b4b; /* coral apagado */
+    --danger-solid: #a84b4b;
+    --info: #52627a; /* pizarra */
 
-    --overlay: rgb(17 24 39 / 0.4);
-    --shadow-color: rgb(17 24 39 / 0.08);
+    --overlay: rgb(0 0 0 / 0.6);
+    --shadow-color: rgb(0 0 0 / 0.03);
+    /* Sombra de tarjeta: apenas un susurro para separar del fondo. */
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.03);
   }
 
-  /* ---------- Modo oscuro: grafito suave, nunca negro puro ---------- */
+  /* ---------- Modo oscuro: negro carbón editorial ---------- */
   .dark {
     color-scheme: dark;
 
-    --bg-app: #111318;
-    --bg-surface: #181b22;
-    --bg-elevated: #1f232d;
-    --border-subtle: #2a2f3d;
-    --border-strong: #3a4050;
+    --bg-app: #09090b;
+    --bg-sidebar: #0c0c0e;
+    --bg-surface: #111113;
+    --bg-elevated: #18181b;
+    --border-subtle: rgb(255 255 255 / 0.07);
+    --border-strong: rgb(255 255 255 / 0.13);
 
-    --text-primary: #f3f4f6;
-    --text-secondary: #9ca3af;
-    --text-muted: #858c99;
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --text-muted: #818189; /* zinc-500 apenas más claro: 4,9:1 sobre las superficies (AA) */
 
-    --accent: #e07a5f;
-    --accent-hover: #eb8c73;
-    --accent-soft: rgb(224 122 95 / 0.14);
-    --accent-text: #eb8c73;
-    --on-accent: #111318;
+    --accent: #fafafa;
+    --accent-hover: #e4e4e7;
+    --accent-soft: rgb(255 255 255 / 0.05);
+    --accent-text: #fafafa;
+    --on-accent: #09090b;
 
     --primary: #fafafa;
-    --primary-hover: #e5e7eb;
-    --on-primary: #111318;
+    --primary-hover: #e4e4e7;
+    --on-primary: #09090b;
 
-    --success: #86bfa0;
-    --warning: #d8b26e;
-    --danger: #e3918f;
-    --danger-solid: #b04450;
-    --info: #94acd0;
+    --success: #8fb89c;
+    --warning: #d4b06a;
+    --danger: #d98b84;
+    --danger-solid: #9f4545;
+    --info: #9aa8bd;
 
     --overlay: rgb(0 0 0 / 0.6);
-    --shadow-color: rgb(0 0 0 / 0.45);
+    --shadow-color: rgb(0 0 0 / 0.4);
+    /* En oscuro no hay sombra: una línea de luz arriba da la sensación de relieve. */
+    --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04);
   }
 
   body {
     @apply bg-app font-sans text-texto antialiased;
-    /* Inter: "cv11" = "a" de un solo piso; "ss01" = dígitos abiertos; "tnum" = dígitos de ancho fijo
-       (tabular-nums): precios, cantidades y saldos quedan alineados en columnas en TODA la app. */
-    font-feature-settings: "cv11", "ss01", "tnum";
     font-variant-numeric: tabular-nums;
     transition: background-color 150ms ease, color 150ms ease;
   }
 
   ::selection {
-    @apply bg-acento/25 text-texto;
+    @apply bg-texto/15 text-texto;
   }
+}
+
+/* Tarjetas, tablas y paneles: hair-line + luz superior (oscuro) o sombra mínima (claro). */
+@utility sombra-tarjeta {
+  box-shadow: var(--shadow-card);
+}
+
+/* Etiquetas de tabla y de sección (MENÚ, HISTORIAL, PRODUCTO, COSTO). */
+@utility etiqueta {
+  font-size: 11px;
+  line-height: 1rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+/* Cifras: precios, montos, stocks y fechas en JetBrains Mono con dígitos de ancho fijo. */
+@utility cifra {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }

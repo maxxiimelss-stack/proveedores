@@ -43,7 +43,7 @@ function agruparPorDia(pedidos: Pedido[]): GrupoDia[] {
 }
 
 const CLASE_LISTA = 'divide-y divide-borde overflow-hidden rounded-xl border border-borde bg-surface'
-const CLASE_TITULO_SECCION = 'mb-2.5 px-1 text-[11px] font-medium tracking-wider text-texto-3 uppercase'
+const CLASE_TITULO_SECCION = 'etiqueta mb-3 px-1'
 
 export function PedidosPage() {
   const toast = useToast()
@@ -202,6 +202,7 @@ export function PedidosPage() {
         abierto={formulario !== null}
         titulo={formulario?.pedido ? 'Editar pedido' : 'Cargar pedido a mano'}
         onCerrar={() => setFormulario(null)}
+        variante="panel"
       >
         {proveedores.error && !proveedores.data ? (
           <EstadoError mensaje={proveedores.error} onReintentar={proveedores.recargar} />

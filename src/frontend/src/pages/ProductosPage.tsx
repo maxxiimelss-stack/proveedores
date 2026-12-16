@@ -239,7 +239,13 @@ export function ProductosPage() {
     <>
       <EncabezadoPagina
         titulo="Productos"
-        subtitulo={productos.data ? `${total} ${total === 1 ? 'producto' : 'productos'}` : undefined}
+        subtitulo={
+          productos.data
+            ? hayFiltros && filtrados.length > 0
+              ? `Mostrando ${filtrados.length} de ${total} productos`
+              : `${total} ${total === 1 ? 'producto' : 'productos'}`
+            : undefined
+        }
         acciones={
           <>
             <Boton variante="secundario" icono={FileSpreadsheet} onClick={() => setImportando(true)}>
@@ -251,8 +257,8 @@ export function ProductosPage() {
       />
 
       {total > 0 && (
-        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-nowrap">
+          <div className="relative min-w-0 flex-1 sm:min-w-64">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-texto-3" aria-hidden />
             <input
               type="search"
@@ -286,16 +292,8 @@ export function ProductosPage() {
             <option value="bajo">Bajo stock</option>
             <option value="cero">Stock 0</option>
           </select>
-        </div>
-      )}
-
-      {total > 0 && (
-        <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
-          <p className="text-[13px] text-texto-3 tabular-nums">
-            {hayFiltros && filtrados.length > 0 ? `Mostrando ${filtrados.length} de ${total}` : ''}
-          </p>
-          {/* Toggle discreto de vista: control segmentado chico, solo íconos en el celu. */}
-          <div role="group" aria-label="Vista" className="flex rounded-lg border border-borde bg-app p-0.5">
+          {/* Toggle de vista en la MISMA línea que los filtros (a la derecha): sin una fila extra vacía. */}
+          <div role="group" aria-label="Vista" className="flex h-9 shrink-0 self-end rounded-lg border border-borde-fuerte p-0.5 sm:self-auto">
             {OPCIONES_VISTA.map(({ valor, etiqueta, icono: Icono }) => (
               <button
                 key={valor}
@@ -303,12 +301,12 @@ export function ProductosPage() {
                 aria-pressed={vista === valor}
                 title={etiqueta}
                 onClick={() => cambiarVista(valor)}
-                className={`flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-acento ${
-                  vista === valor ? 'bg-surface text-texto shadow-sm shadow-sombra' : 'text-texto-3 hover:text-texto'
+                className={`flex items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-1 focus-visible:outline-acento ${
+                  vista === valor ? 'bg-texto/[0.08] text-texto' : 'text-texto-3 hover:text-texto'
                 }`}
               >
                 <Icono className="size-3.5" aria-hidden />
-                <span className="hidden sm:inline">{etiqueta}</span>
+                <span className="hidden lg:inline">{etiqueta}</span>
               </button>
             ))}
           </div>
@@ -321,6 +319,7 @@ export function ProductosPage() {
         abierto={formulario !== null}
         titulo={formulario?.producto ? 'Editar producto' : 'Nuevo producto'}
         onCerrar={() => setFormulario(null)}
+        variante="panel"
       >
         {proveedores.error && !proveedores.data ? (
           <EstadoError mensaje={proveedores.error} onReintentar={proveedores.recargar} />

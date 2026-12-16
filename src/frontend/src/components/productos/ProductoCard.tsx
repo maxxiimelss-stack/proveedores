@@ -28,21 +28,21 @@ export function ProductoCard({
   stockCeroEsAlerta = false,
 }: ProductoCardProps) {
   const estado = estadoStock(producto, stockCeroEsAlerta)
-  const alerta = estado === 'sinStock' || estado === 'bajo'
+  const borde = estado === 'sinStock' ? 'border-peligro/30' : estado === 'bajo' ? 'border-aviso/30' : 'border-borde hover:border-borde-fuerte'
   const botonStock =
-    'grid size-9 place-items-center text-texto-2 transition-colors hover:bg-elevated hover:text-texto disabled:pointer-events-none disabled:opacity-30'
+    'grid size-9 place-items-center text-texto-2 transition-colors hover:bg-elevated hover:text-texto disabled:cursor-not-allowed disabled:opacity-30'
 
   return (
-    <li className={`rounded-xl border bg-surface p-4 transition-colors ${alerta ? 'border-peligro/30' : 'border-borde hover:border-borde-fuerte'}`}>
+    <li className={`sombra-tarjeta rounded-xl border bg-surface p-5 transition-colors ${borde}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium text-texto">{producto.nombre}</p>
           <p className="mt-0.5 truncate text-[13px] text-texto-3">{producto.nombreProveedor}</p>
-          <p className="mt-1 text-[13px] tabular-nums">
+          <p className="mt-1.5 text-[13px]">
             {producto.precioCosto > 0 ? (
               <>
                 <span className="text-texto-3">Costo </span>
-                <span className="font-medium text-texto">{formatearMoneda(producto.precioCosto)}</span>
+                <span className="cifra text-texto">{formatearMoneda(producto.precioCosto)}</span>
               </>
             ) : (
               <span className="text-texto-3">Sin costo cargado</span>
@@ -68,7 +68,7 @@ export function ProductoCard({
             <span
               aria-live="polite"
               aria-label={`Stock actual: ${formatearCantidad(producto.stockActual)} ${producto.unidadDefecto ?? ''}`}
-              className={`min-w-11 px-1.5 border-x border-borde text-center text-sm leading-9 font-semibold text-texto tabular-nums transition-opacity ${actualizandoStock ? 'opacity-40' : ''}`}
+              className={`cifra min-w-11 border-x border-borde px-1.5 text-center text-sm leading-9 text-texto transition-opacity ${actualizandoStock ? 'opacity-40' : ''}`}
             >
               {formatearCantidad(producto.stockActual)}
             </span>

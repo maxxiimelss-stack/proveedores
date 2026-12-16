@@ -35,7 +35,7 @@ export function PanelImpuestos({ valor, onCambiar }: PanelProps) {
                 aria-checked={activo}
                 onClick={() => onCambiar({ iva })}
                 className={`h-8 rounded-md px-3 text-sm font-medium tabular-nums transition-colors ${
-                  activo ? 'bg-primario text-sobre-primario shadow-sm shadow-sombra' : 'text-texto-2 hover:bg-elevated hover:text-texto'
+                  activo ? 'bg-primario text-sobre-primario' : 'text-texto-2 hover:bg-elevated hover:text-texto'
                 }`}
               >
                 {etiquetaIva(iva)}
@@ -47,7 +47,7 @@ export function PanelImpuestos({ valor, onCambiar }: PanelProps) {
       <label className="flex flex-col gap-1.5 text-xs font-medium text-texto-2">
         Descuento (%)
         <input
-          className={`${CLASE_INPUT} h-9 tabular-nums sm:w-28`}
+          className={`${CLASE_INPUT} cifra sm:w-28`}
           type="text"
           inputMode="decimal"
           autoComplete="off"

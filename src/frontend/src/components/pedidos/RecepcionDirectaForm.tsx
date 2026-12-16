@@ -182,7 +182,7 @@ export function RecepcionDirectaForm({ proveedores, onConfirmar, onCancelar }: R
                         <label className="flex flex-col gap-1 text-xs text-texto-3">
                           Cantidad ({unidad})
                           <input
-                            className={`${CLASE_INPUT} tabular-nums`}
+                            className={`${CLASE_INPUT} cifra`}
                             type="text"
                             inputMode="decimal"
                             autoComplete="off"
@@ -196,7 +196,7 @@ export function RecepcionDirectaForm({ proveedores, onConfirmar, onCancelar }: R
                         <label className="flex flex-col gap-1 text-xs text-texto-3">
                           Precio remito por {f.producto.unidadDefecto ?? 'unidad'}
                           <input
-                            className={`${CLASE_INPUT} tabular-nums`}
+                            className={`${CLASE_INPUT} cifra`}
                             type="text"
                             inputMode="decimal"
                             autoComplete="off"
@@ -210,7 +210,7 @@ export function RecepcionDirectaForm({ proveedores, onConfirmar, onCancelar }: R
                       <p className="text-right text-xs text-texto-3 tabular-nums">
                         {papel !== null ? (
                           <>
-                            Costo final real <strong className="font-semibold text-texto">{formatearMoneda(costoFinal(f))}</strong>
+                            Costo final real <strong className="cifra font-medium text-texto">{formatearMoneda(costoFinal(f))}</strong>
                           </>
                         ) : (
                           <>Mantiene costo {formatearMoneda(f.producto.precioCosto)}</>
@@ -224,7 +224,7 @@ export function RecepcionDirectaForm({ proveedores, onConfirmar, onCancelar }: R
 
             <div className="flex items-center justify-between rounded-lg bg-elevated px-3 py-2.5 text-sm">
               <span className="text-texto-2">Costo real de la recepción</span>
-              <span className="text-base font-semibold text-texto tabular-nums">{formatearMoneda(total)}</span>
+              <span className="cifra text-base font-medium text-texto">{formatearMoneda(total)}</span>
             </div>
 
             <PanelCuentaCorriente

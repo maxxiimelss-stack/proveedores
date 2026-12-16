@@ -272,7 +272,7 @@ export function ArmarPedidoPage() {
                   </p>
                   <p className="text-xs text-texto-3">Solo para control interno: no va en el mensaje.</p>
                 </div>
-                <p className="text-2xl font-semibold tracking-tight text-texto tabular-nums">
+                <p className="cifra text-2xl font-medium text-texto">
                   {aConfirmar > 0 && <span className="mr-1 text-base text-texto-3">≥</span>}
                   {formatearMoneda(total)}
                 </p>

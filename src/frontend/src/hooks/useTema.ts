@@ -20,7 +20,7 @@ function leerGuardado(): Tema | null {
 }
 
 /** Color de la barra del navegador en el celu (igual a --bg-app de cada tema). */
-const COLOR_BARRA: Record<Tema, string> = { claro: '#f8f9fb', oscuro: '#111318' }
+const COLOR_BARRA: Record<Tema, string> = { claro: '#fafafa', oscuro: '#09090b' }
 
 function aplicar(tema: Tema) {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', COLOR_BARRA[tema]))

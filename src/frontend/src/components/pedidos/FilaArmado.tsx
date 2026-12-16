@@ -55,7 +55,7 @@ export function FilaArmado({ producto, linea, cantidad, subtotal, onCambiar }: F
               a confirmar
             </p>
           ) : (
-            <p className={`text-sm font-semibold tabular-nums ${agregado ? 'text-texto' : 'text-texto-3'}`}>
+            <p className={`cifra text-sm font-medium ${agregado ? 'text-texto' : 'text-texto-3'}`}>
               {formatearMoneda(subtotal ?? 0)}
             </p>
           )}
@@ -72,7 +72,7 @@ export function FilaArmado({ producto, linea, cantidad, subtotal, onCambiar }: F
           type="text"
           inputMode="decimal"
           autoComplete="off"
-          className={`${CLASE_INPUT} w-20 text-right tabular-nums`}
+          className={`${CLASE_INPUT} cifra w-20 text-right`}
           value={linea.cantidad}
           aria-invalid={cantidad === null || undefined}
           // Al tocar el campo se selecciona el "0": escribir "12" no termina en "012".

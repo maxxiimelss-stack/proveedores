@@ -54,3 +54,6 @@ export function useApi<T>(cargar: () => Promise<T>) {
 
   return { ...estado, recargar, setData }
 }
+
+/** Lo que devuelve useApi<T>: para pasar el estado de una carga de un componente padre a sus hijos. */
+export type ResultadoApi<T> = ReturnType<typeof useApi<T>>
