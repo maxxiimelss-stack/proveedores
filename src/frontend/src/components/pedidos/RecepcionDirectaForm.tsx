@@ -11,6 +11,7 @@ import { costoReal, parsearPorcentaje, parsearPrecio, redondearMoneda } from '..
 import { formatearMoneda } from '../../utils/formato'
 import { coincide, compararTexto } from '../../utils/texto'
 import { Boton } from '../ui/Boton'
+import { PieFormulario } from '../ui/PieFormulario'
 import { Buscador } from '../ui/Buscador'
 import { CLASE_INPUT } from '../ui/estilos'
 import { AvisoError, EstadoCargando, EstadoError } from '../ui/Estados'
@@ -238,14 +239,15 @@ export function RecepcionDirectaForm({ proveedores, onConfirmar, onCancelar }: R
 
       {error && <AvisoError mensaje={error} />}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      {/* Pie fijo: con muchos ítems, "Confirmar recepción" queda siempre a mano sin scrollear hasta el final. */}
+      <PieFormulario>
         <Boton variante="secundario" onClick={onCancelar} disabled={enviando}>
           Cancelar
         </Boton>
         <Boton type="submit" cargando={enviando} disabled={!proveedor || filas.length === 0}>
           Confirmar recepción
         </Boton>
-      </div>
+      </PieFormulario>
     </form>
   )
 }

@@ -18,11 +18,14 @@ opciones.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles)
 builder.Services.AddDbContext<ApplicationDbContext>(opciones =>
     opciones.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddAutoMapper(_ => { }, typeof(Program).Assembly);
+// Orígenes permitidos desde la configuración (Cors:AllowedOrigins). Nunca AllowAnyOrigin().
+// EF.IsDesignTime: `dotnet ef` también ejecuta este archivo y no necesita CORS.
+var origenesCors = EF.IsDesignTime ? [] : OrigenesCors.Obtener(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddCors(opciones =>
 {
-    opciones.AddPolicy("PermitirFrontend", politica =>
+    opciones.AddPolicy(OrigenesCors.Politica, politica =>
     {
-        politica.WithOrigins("http://localhost:5173" , "https://proveedores-three.vercel.app")
+        politica.WithOrigins(origenesCors)
                 .AllowAnyMethod()
                 .AllowAnyHeader();
     });
@@ -36,6 +39,12 @@ if (!EF.IsDesignTime && Encoding.UTF8.GetByteCount(opcionesJwt.Clave) < 32)
     // Falla al arrancar (y no en el primer login) si falta la clave o es demasiado corta para HS256.
     throw new InvalidOperationException(
         "Falta configurar Jwt:Clave (mínimo 32 caracteres). En producción usá la variable de entorno Jwt__Clave.");
+}
+// Fuera de Development no se acepta una clave de ejemplo: quien la conozca puede firmar tokens válidos.
+if (!EF.IsDesignTime && !builder.Environment.IsDevelopment() && ClavesJwtInseguras.EsInsegura(opcionesJwt.Clave))
+{
+    throw new InvalidOperationException(
+        "Jwt:Clave es una clave de ejemplo o ya publicada. Generá una nueva (mínimo 32 caracteres) y cargala en Jwt__Clave.");
 }
 builder.Services.Configure<OpcionesJwt>(builder.Configuration.GetSection(OpcionesJwt.Seccion));
 builder.Services.AddSingleton<ServicioTokens>();
@@ -60,6 +69,20 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(opcionesJwt.Clave)),
             NameClaimType = ServicioTokens.ClaimNombre,
             RoleClaimType = ServicioTokens.ClaimRol,
+        };
+        // Un usuario ELIMINADO no puede seguir usando un token emitido antes de borrarlo (los JWT viven
+        // ExpiracionHoras): en cada request se confirma que el "sub" del token siga existiendo.
+        // Es una búsqueda por clave primaria: no cuesta nada.
+        opciones.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                var db = contexto.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                if (contexto.Principal?.ObtenerUsuarioId() is not int id || !await db.Usuarios.AnyAsync(u => u.Id == id))
+                {
+                    contexto.Fail("El usuario del token ya no existe.");
+                }
+            },
         };
     });
 
@@ -86,7 +109,7 @@ builder.Services.AddRateLimiter(opciones =>
 var app = builder.Build();
 
 
-app.UseCors("PermitirFrontend");
+app.UseCors(OrigenesCors.Politica);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

@@ -88,8 +88,11 @@ Otros scripts útiles:
 El frontend en Vercel llama a la API desde el navegador del usuario, así que la API tiene que:
 
 - **Estar publicada con HTTPS**: un sitio HTTPS no puede llamar a una API `http://` (el navegador lo bloquea por *mixed content*).
-- **Permitir el dominio del frontend en CORS**. Hoy la política `PermitirFrontend` de `Program.cs` usa `AllowAnyOrigin()`,
-  que sirve para desarrollo; en producción conviene restringirla al dominio de Vercel, por ejemplo
-  `politica.WithOrigins("https://tu-app.vercel.app")`.
+- **Permitir el dominio del frontend en CORS** con la clave `Cors:AllowedOrigins` (array) del `appsettings.json`
+  del servidor, o la variable de entorno `Cors__AllowedOrigins__0`. Va el dominio exacto, sin barra final
+  (ej: `https://proveedores-three.vercel.app`); no se aceptan comodines. Si falta, la API no arranca.
+  En Development se permite además `http://localhost:5173` sin configurar nada.
+- **Tener una clave JWT propia** en `Jwt:Clave` (o `Jwt__Clave`), aleatoria y de 32 caracteres o más. Fuera de
+  Development, la API no arranca con la clave de ejemplo ni con una clave que haya quedado publicada.
 - Tener la cadena de conexión configurada en el servidor (variable de entorno `ConnectionStrings__DefaultConnection`
   o el `appsettings.json` del servidor), nunca en el repositorio.

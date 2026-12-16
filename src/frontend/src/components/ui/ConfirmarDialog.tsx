@@ -28,6 +28,7 @@ function Contenido({ mensaje, textoConfirmar, onConfirmar, onCerrar }: Omit<Conf
   const [error, setError] = useState<string | null>(null)
 
   async function confirmar() {
+    if (procesando) return
     setProcesando(true)
     setError(null)
     try {

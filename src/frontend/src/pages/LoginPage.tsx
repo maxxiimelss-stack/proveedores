@@ -1,5 +1,5 @@
 // Pantalla de ingreso. Vive fuera del Layout (sin menú) y es la única ruta pública.
-import { Boxes, Eye, EyeOff, LogIn } from 'lucide-react'
+import { Boxes, Clock, Eye, EyeOff, LogIn } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { Boton } from '../components/ui/Boton'
@@ -8,6 +8,8 @@ import { CLASE_INPUT } from '../components/ui/estilos'
 import { AvisoError } from '../components/ui/Estados'
 import { useSesion } from '../hooks/useSesion'
 import { obtenerMensajeError } from '../services'
+import { MENSAJE_SESION_VENCIDA } from '../services/apiClient'
+import { sesionVencio } from '../services/sesion'
 import { authService } from '../services/authService'
 
 interface EstadoNavegacion {
@@ -27,6 +29,8 @@ export function LoginPage() {
   const [verPassword, setVerPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ingresando, setIngresando] = useState(false)
+  // Se lee una sola vez al montar: si te sacó un token vencido, se explica por qué estás acá.
+  const [sesionVencida] = useState(sesionVencio)
 
   // Ya logueado (ej: entró a /login a mano): directo a la app.
   if (sesion && !ingresando) return <Navigate to={destino} replace />
@@ -67,6 +71,16 @@ export function LoginPage() {
           <h1 className="mt-4 text-xl font-medium tracking-[-0.025em] text-texto">Control de Stock</h1>
           <p className="mt-1 text-sm text-texto-3">Ingresá para continuar</p>
         </div>
+
+        {sesionVencida && !error && (
+          <div
+            role="status"
+            className="mb-4 flex items-start gap-2.5 rounded-lg border border-borde bg-surface px-3 py-2.5 text-sm text-texto-2 sombra-tarjeta"
+          >
+            <Clock className="mt-0.5 size-4 shrink-0 text-texto-3" aria-hidden />
+            {MENSAJE_SESION_VENCIDA}
+          </div>
+        )}
 
         <form
           onSubmit={enviar}
