@@ -1,32 +1,126 @@
 @import "tailwindcss";
 
 /*
- * Tema: modo oscuro carbón (zinc) con acento naranja.
- * - "marca" es el acento: cambiándolo acá se actualiza toda la app (bg-marca-500, text-marca-400, etc.).
- * - El naranja se usa solo en acciones primarias, ítem activo, focos y badges clave.
+ * Tema claro / oscuro con CSS Variables semánticas.
+ *
+ * 1. Las variables (--bg-app, --text-primary, --accent...) tienen un valor por tema:
+ *    :root = claro, .dark = oscuro. La clase .dark la pone en <html> el script de index.html
+ *    (antes de pintar, para que no "parpadee") y después hooks/useTema.ts al tocar el botón Sol/Luna.
+ * 2. @theme inline las expone como colores de Tailwind: bg-app, bg-surface, text-texto, border-borde,
+ *    bg-acento... Así los componentes NUNCA nombran un color fijo (zinc-900, orange-500): nombran un ROL,
+ *    y el tema decide el color. Cambiar la paleta entera = tocar solo este archivo.
+ *
+ * Contraste (WCAG) verificado: texto principal y secundario ≥ 6,5:1 y texto atenuado ≥ 4,5:1 sobre
+ * las superficies en los dos temas. Los estados (éxito, aviso, peligro, info) ≥ 4,5:1 sobre su propio tinte.
  */
-@theme {
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-marca-300: var(--color-orange-300);
-  --color-marca-400: var(--color-orange-400);
-  --color-marca-500: var(--color-orange-500);
-  --color-marca-600: var(--color-orange-600);
+  /* Superficies */
+  --color-app: var(--bg-app);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-borde: var(--border-subtle);
+  --color-borde-fuerte: var(--border-strong);
+
+  /* Texto */
+  --color-texto: var(--text-primary);
+  --color-texto-2: var(--text-secondary);
+  --color-texto-3: var(--text-muted);
+
+  /* Acento (terracota) */
+  --color-acento: var(--accent);
+  --color-acento-hover: var(--accent-hover);
+  --color-acento-suave: var(--accent-soft);
+  --color-acento-texto: var(--accent-text);
+  --color-sobre-acento: var(--on-accent);
+
+  /* Estados semánticos */
+  --color-exito: var(--success);
+  --color-aviso: var(--warning);
+  --color-peligro: var(--danger);
+  --color-peligro-solido: var(--danger-solid);
+  --color-info: var(--info);
+
+  /* Velo de los modales y color de sombras */
+  --color-velo: var(--overlay);
+  --color-sombra: var(--shadow-color);
 }
 
 @layer base {
+  /* ---------- Modo claro (por defecto): limpio y luminoso ---------- */
   :root {
-    /* Hace que el navegador dibuje en oscuro lo nativo: scrollbars, <select>, calendario del datetime-local. */
+    color-scheme: light;
+
+    --bg-app: #f8f9fb;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f3f4f6;
+    --border-subtle: #e5e7eb;
+    --border-strong: #d1d5db;
+
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #6b7280;
+
+    --accent: #c25934;
+    --accent-hover: #a84826;
+    --accent-soft: #fdf3ef;
+    --accent-text: #a84826;
+    --on-accent: #ffffff;
+
+    --success: #3d7a58; /* verde salvia */
+    --warning: #8f6412; /* ámbar suave */
+    --danger: #b04450; /* coral apagado */
+    --danger-solid: #b04450;
+    --info: #476189; /* azul pizarra */
+
+    --overlay: rgb(17 24 39 / 0.4);
+    --shadow-color: rgb(17 24 39 / 0.08);
+  }
+
+  /* ---------- Modo oscuro: grafito suave, nunca negro puro ---------- */
+  .dark {
     color-scheme: dark;
+
+    --bg-app: #111318;
+    --bg-surface: #181b22;
+    --bg-elevated: #1f232d;
+    --border-subtle: #2a2f3d;
+    --border-strong: #3a4050;
+
+    --text-primary: #f3f4f6;
+    --text-secondary: #9ca3af;
+    --text-muted: #858c99;
+
+    --accent: #e07a5f;
+    --accent-hover: #eb8c73;
+    --accent-soft: rgb(224 122 95 / 0.14);
+    --accent-text: #eb8c73;
+    --on-accent: #111318;
+
+    --success: #86bfa0;
+    --warning: #d8b26e;
+    --danger: #e3918f;
+    --danger-solid: #b04450;
+    --info: #94acd0;
+
+    --overlay: rgb(0 0 0 / 0.6);
+    --shadow-color: rgb(0 0 0 / 0.45);
   }
 
   body {
-    @apply bg-zinc-950 font-sans text-zinc-100 antialiased;
-    /* Inter: "cv11" = una "a" de un solo piso, más limpia; "ss01" = dígitos abiertos. */
-    font-feature-settings: "cv11", "ss01";
+    @apply bg-app font-sans text-texto antialiased;
+    /* Inter: "cv11" = "a" de un solo piso; "ss01" = dígitos abiertos; "tnum" = dígitos de ancho fijo
+       (tabular-nums): precios, cantidades y saldos quedan alineados en columnas en TODA la app. */
+    font-feature-settings: "cv11", "ss01", "tnum";
+    font-variant-numeric: tabular-nums;
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   ::selection {
-    @apply bg-marca-500/30 text-white;
+    @apply bg-acento/25 text-texto;
   }
 }

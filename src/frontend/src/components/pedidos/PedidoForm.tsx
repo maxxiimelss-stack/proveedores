@@ -89,7 +89,7 @@ export function PedidoForm({ inicial, proveedores, onGuardar, onCancelar }: Pedi
 
       <Campo etiqueta="Monto total (ARS)" htmlFor="pedido-monto" error={errores.montoTotal}>
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-zinc-500">$</span>
+          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-texto-3">$</span>
           <input
             {...propsAccesibles('pedido-monto', errores.montoTotal)}
             className={`${CLASE_INPUT} pl-7`}

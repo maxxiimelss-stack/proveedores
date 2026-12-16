@@ -33,14 +33,14 @@ export function FilaArmado({ producto, linea, cantidad, subtotal, onCambiar }: F
   const unidadBase = producto.unidadDefecto
 
   return (
-    <li className={`flex flex-col gap-2 px-4 py-3 transition-colors ${agregado ? 'bg-marca-500/5' : ''}`}>
+    <li className={`flex flex-col gap-2 px-4 py-3 transition-colors ${agregado ? 'bg-acento-suave/60' : ''}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-medium text-zinc-100">
+          <p className="flex items-center gap-2 text-sm font-medium text-texto">
             <span className="truncate">{producto.nombre}</span>
             <BadgeStock producto={producto} />
           </p>
-          <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
+          <p className="mt-0.5 text-xs text-texto-3 tabular-nums">
             Stock {formatearCantidad(producto.stockActual)}
             {unidadBase && ` ${unidadBase}`} · mín. {formatearCantidad(producto.stockMinimo)} ·{' '}
             {producto.precioCosto > 0
@@ -51,11 +51,11 @@ export function FilaArmado({ producto, linea, cantidad, subtotal, onCambiar }: F
         <div className="shrink-0 text-right">
           {subtotal === null && agregado ? (
             // Ej: producto con costo por kg pedido por caja: multiplicar daría un número falso.
-            <p className="text-xs font-medium text-amber-400" title={`El costo está por ${unidadBase ?? 'unidad'}`}>
+            <p className="text-xs font-medium text-aviso" title={`El costo está por ${unidadBase ?? 'unidad'}`}>
               a confirmar
             </p>
           ) : (
-            <p className={`text-sm font-semibold tabular-nums ${agregado ? 'text-zinc-50' : 'text-zinc-600'}`}>
+            <p className={`text-sm font-semibold tabular-nums ${agregado ? 'text-texto' : 'text-texto-3'}`}>
               {formatearMoneda(subtotal ?? 0)}
             </p>
           )}
@@ -92,12 +92,12 @@ export function FilaArmado({ producto, linea, cantidad, subtotal, onCambiar }: F
           aria-label={linea.nota.trim() ? `Editar nota de ${producto.nombre}` : `Agregar nota a ${producto.nombre}`}
           title={linea.nota.trim() || 'Agregar nota'}
           className={`grid size-9 shrink-0 place-items-center rounded-lg transition-colors ${
-            linea.nota.trim() ? 'bg-marca-500/10 text-marca-400' : 'text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200'
+            linea.nota.trim() ? 'bg-acento-suave text-acento-texto' : 'text-texto-3 hover:bg-elevated hover:text-texto'
           }`}
         >
           <MessageSquareText className="size-4" aria-hidden />
         </button>
-        {cantidad === null && <span className="text-xs text-red-400">Ej: 2 · 0,5 · 1/2</span>}
+        {cantidad === null && <span className="text-xs text-peligro">Ej: 2 · 0,5 · 1/2</span>}
       </div>
 
       {linea.notaAbierta && (

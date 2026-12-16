@@ -1,5 +1,5 @@
 // Endpoints de PedidosController ([Route("api/pedidos")]).
-import type { Pedido, PedidoArmadoCreacion, PedidoCreacion, RecepcionPedido } from '../types'
+import type { Pedido, PedidoArmadoCreacion, PedidoCreacion, RecepcionDirecta, RecepcionPedido, RecepcionResultado } from '../types'
 import { asegurarUtc } from '../utils/fechas'
 import { api } from './apiClient'
 
@@ -26,10 +26,14 @@ export const pedidosService = {
   armar: async (pedido: PedidoArmadoCreacion) => normalizar(await api.post<Pedido>(`${RUTA}/armar`, pedido)),
 
   /**
-   * POST /api/pedidos/{id}/recibir — pasa a Recibido, suma el stock y actualiza costos. 204 No Content.
+   * POST /api/pedidos/{id}/recibir — pasa a Recibido, suma el stock, actualiza costos y (si se pidió)
+   * registra factura y pago en la cuenta corriente, todo en una transacción.
    * 409 si ya estaba recibido (ej: lo recibieron desde otro celular).
    */
-  recibir: (id: number, recepcion: RecepcionPedido) => api.post<void>(`${RUTA}/${id}/recibir`, recepcion),
+  recibir: (id: number, recepcion: RecepcionPedido) => api.post<RecepcionResultado>(`${RUTA}/${id}/recibir`, recepcion),
+
+  /** POST /api/pedidos/recepcion-directa — carga una boleta sin pedido previo (crea un pedido ya Recibido). 201. */
+  recepcionDirecta: (recepcion: RecepcionDirecta) => api.post<RecepcionResultado>(`${RUTA}/recepcion-directa`, recepcion),
 
   /** PUT /api/pedidos/{id} — 204 No Content. Sin `fecha`, el backend conserva la actual. Solo pedidos cargados a mano. */
   update: (id: number, pedido: PedidoCreacion) => api.put(`${RUTA}/${id}`, pedido),

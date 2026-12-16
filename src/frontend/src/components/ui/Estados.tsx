@@ -5,8 +5,8 @@ import { Boton } from './Boton'
 
 export function EstadoCargando({ texto = 'Cargando...' }: { texto?: string }) {
   return (
-    <div role="status" className="flex items-center justify-center gap-2.5 py-12 text-sm text-zinc-500">
-      <LoaderCircle className="size-4 animate-spin text-marca-500" aria-hidden />
+    <div role="status" className="flex items-center justify-center gap-2.5 py-12 text-sm text-texto-3">
+      <LoaderCircle className="size-4 animate-spin text-acento" aria-hidden />
       {texto}
     </div>
   )
@@ -21,12 +21,12 @@ export function EstadoError({ mensaje, onReintentar }: EstadoErrorProps) {
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/5 px-6 py-8 text-center"
+      className="flex flex-col items-center gap-3 rounded-xl border border-peligro/20 bg-peligro/5 px-6 py-8 text-center"
     >
-      <span className="grid size-10 place-items-center rounded-full bg-red-500/10">
-        <TriangleAlert className="size-5 text-red-400" aria-hidden />
+      <span className="grid size-10 place-items-center rounded-full bg-peligro/10">
+        <TriangleAlert className="size-5 text-peligro" aria-hidden />
       </span>
-      <p className="max-w-sm text-sm text-red-300">{mensaje}</p>
+      <p className="max-w-sm text-sm text-peligro">{mensaje}</p>
       {onReintentar && (
         <Boton variante="secundario" icono={RefreshCw} onClick={onReintentar}>
           Reintentar
@@ -41,9 +41,9 @@ export function AvisoError({ mensaje }: { mensaje: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2.5 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-sm text-red-300"
+      className="flex items-start gap-2.5 rounded-lg border border-peligro/20 bg-peligro/10 px-3 py-2.5 text-sm text-peligro"
     >
-      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-red-400" aria-hidden />
+      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-peligro" aria-hidden />
       {mensaje}
     </div>
   )
@@ -59,12 +59,12 @@ interface EstadoVacioProps {
 
 export function EstadoVacio({ icono: Icono, titulo, descripcion, accion }: EstadoVacioProps) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-zinc-800 bg-zinc-900/40 px-6 py-12 text-center">
-      <span className="mb-1 grid size-11 place-items-center rounded-xl border border-zinc-800 bg-zinc-900">
-        <Icono className="size-5 text-zinc-400" aria-hidden />
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-borde bg-surface/40 px-6 py-12 text-center">
+      <span className="mb-1 grid size-11 place-items-center rounded-xl border border-borde bg-surface shadow-sm shadow-sombra">
+        <Icono className="size-5 text-texto-2" aria-hidden />
       </span>
-      <p className="font-medium text-zinc-200">{titulo}</p>
-      {descripcion && <p className="max-w-sm text-sm text-zinc-500">{descripcion}</p>}
+      <p className="font-medium text-texto">{titulo}</p>
+      {descripcion && <p className="max-w-sm text-sm text-texto-3">{descripcion}</p>}
       {accion && <div className="mt-3">{accion}</div>}
     </div>
   )

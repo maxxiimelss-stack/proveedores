@@ -1,9 +1,12 @@
 // Endpoints de CuentaCorrienteController ([Route("api/proveedores/{proveedorId}/cuenta-corriente")]).
-import type { CuentaCorriente, FacturaCreacion, MovimientoCuentaCorriente, PagoCreacion } from '../types'
+import type { CuentaCorriente, FacturaCreacion, MovimientoCuentaCorriente, NotaCreditoCreacion, PagoCreacion, TipoMovimiento } from '../types'
 import { asegurarUtc } from '../utils/fechas'
 import { api } from './apiClient'
 
 const ruta = (proveedorId: number) => `/proveedores/${proveedorId}/cuenta-corriente`
+
+/** Segmento de la URL de cada tipo de movimiento. */
+const SEGMENTO: Record<TipoMovimiento, string> = { Factura: 'facturas', Pago: 'pagos', NotaCredito: 'notas-credito' }
 
 /** Normaliza las fechas del backend para que siempre se interpreten como UTC (ver utils/fechas.ts). */
 const normalizarMovimiento = (m: MovimientoCuentaCorriente): MovimientoCuentaCorriente => ({
@@ -26,9 +29,11 @@ export const cuentaCorrienteService = {
   /** POST .../pagos — 201 Created. */
   registrarPago: (proveedorId: number, pago: PagoCreacion) => api.post<unknown>(`${ruta(proveedorId)}/pagos`, pago),
 
-  /** DELETE .../facturas/{id} — ANULA (baja lógica): sigue en el historial pero no suma al saldo. 204. */
-  anularFactura: (proveedorId: number, facturaId: number) => api.delete(`${ruta(proveedorId)}/facturas/${facturaId}`),
+  /** POST .../notas-credito — 201 Created. Resta del saldo pero no cuenta como pago. */
+  registrarNotaCredito: (proveedorId: number, nota: NotaCreditoCreacion) =>
+    api.post<unknown>(`${ruta(proveedorId)}/notas-credito`, nota),
 
-  /** DELETE .../pagos/{id} — ANULA el pago. 204. */
-  anularPago: (proveedorId: number, pagoId: number) => api.delete(`${ruta(proveedorId)}/pagos/${pagoId}`),
+  /** DELETE .../{facturas|pagos|notas-credito}/{id} — ANULA (baja lógica): sigue en el historial pero no cuenta para el saldo. 204. */
+  anular: (proveedorId: number, tipo: TipoMovimiento, id: number) =>
+    api.delete(`${ruta(proveedorId)}/${SEGMENTO[tipo]}/${id}`),
 }

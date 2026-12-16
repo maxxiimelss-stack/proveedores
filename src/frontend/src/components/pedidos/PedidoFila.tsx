@@ -6,6 +6,7 @@ import { ClipboardCopy, PackageCheck, Pencil, Trash2 } from 'lucide-react'
 import type { Pedido } from '../../types'
 import { formatearHora, formatearMoneda } from '../../utils/formato'
 import { Boton } from '../ui/Boton'
+import { clasesBadge } from '../ui/estilos'
 
 interface PedidoFilaProps {
   pedido: Pedido
@@ -24,17 +25,18 @@ export function PedidoFila({ pedido, mostrarFecha = false, onRecibir, onCopiar, 
   const cantidadItems = pedido.items.length
 
   return (
-    <li className="flex items-center gap-3 py-2.5 pr-2 pl-4 transition-colors hover:bg-zinc-800/40">
+    <li className="flex items-center gap-3 py-2.5 pr-2 pl-4 transition-colors hover:bg-elevated/40">
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 text-sm font-medium text-zinc-100">
+        <p className="flex items-center gap-2 text-sm font-medium text-texto">
           <span className="truncate">{pedido.nombreProveedor}</span>
-          {pendiente && (
-            <span className="shrink-0 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-400 ring-1 ring-amber-500/20 ring-inset">
-              Pendiente
-            </span>
+          {pendiente ? (
+            <span className={clasesBadge('aviso')}>Pendiente</span>
+          ) : (
+            // Recibido: solo en los armados por productos (los cargados a mano no pasan por la recepción).
+            cantidadItems > 0 && <span className={clasesBadge('exito')}>Recibido</span>
           )}
         </p>
-        <p className="mt-0.5 truncate text-xs text-zinc-500 tabular-nums">
+        <p className="mt-0.5 truncate text-xs text-texto-3 tabular-nums">
           <time dateTime={pedido.fecha}>
             {mostrarFecha ? fechaHora.format(new Date(pedido.fecha)) : formatearHora(pedido.fecha)} h
           </time>
@@ -43,8 +45,8 @@ export function PedidoFila({ pedido, mostrarFecha = false, onRecibir, onCopiar, 
       </div>
 
       <div className="shrink-0 text-right">
-        <p className="text-sm font-semibold text-zinc-50 tabular-nums">{formatearMoneda(pedido.montoTotal)}</p>
-        {pendiente && <p className="text-[11px] text-zinc-500">estimado</p>}
+        <p className="text-sm font-semibold text-texto tabular-nums">{formatearMoneda(pedido.montoTotal)}</p>
+        {pendiente && <p className="text-[11px] text-texto-3">estimado</p>}
       </div>
 
       <div className="flex shrink-0 items-center">

@@ -11,10 +11,10 @@ function Metrica({ icono: Icono, etiqueta, valor }: { icono: LucideIcon; etiquet
   return (
     <div className={`${CLASE_TARJETA} p-5`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-medium text-zinc-400">{etiqueta}</p>
-        <Icono className="size-4 text-zinc-500" aria-hidden />
+        <p className="text-[13px] font-medium text-texto-2">{etiqueta}</p>
+        <Icono className="size-4 text-texto-3" aria-hidden />
       </div>
-      <p className="mt-3 truncate text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums sm:text-3xl">{valor}</p>
+      <p className="mt-3 truncate text-2xl font-semibold tracking-tight text-texto tabular-nums sm:text-3xl">{valor}</p>
     </div>
   )
 }
@@ -32,7 +32,7 @@ export function ResumenMes() {
 
   return (
     <section aria-labelledby="titulo-resumen">
-      <h2 id="titulo-resumen" className="mb-4 text-[15px] font-semibold text-zinc-100 first-letter:uppercase">
+      <h2 id="titulo-resumen" className="mb-4 text-[15px] font-semibold text-texto first-letter:uppercase">
         {formatearMesAnio()}
       </h2>
 
@@ -45,17 +45,17 @@ export function ResumenMes() {
 
       {ranking.length > 0 && (
         <div className={`${CLASE_TARJETA} mt-3`}>
-          <p className="border-b border-zinc-800 px-4 py-3 text-[13px] font-medium text-zinc-400">Por proveedor</p>
-          <ul className="divide-y divide-zinc-800/70">
+          <p className="border-b border-borde px-4 py-3 text-[13px] font-medium text-texto-2">Por proveedor</p>
+          <ul className="divide-y divide-borde">
             {ranking.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div className="min-w-0">
-                  <p className="truncate text-zinc-200">{p.razonSocial}</p>
-                  <p className="text-xs text-zinc-500 tabular-nums">
+                  <p className="truncate text-texto">{p.razonSocial}</p>
+                  <p className="text-xs text-texto-3 tabular-nums">
                     {p.pedidosMes} {p.pedidosMes === 1 ? 'pedido' : 'pedidos'}
                   </p>
                 </div>
-                <span className="shrink-0 font-medium text-zinc-100 tabular-nums">{formatearMoneda(p.montoMes)}</span>
+                <span className="shrink-0 font-medium text-texto tabular-nums">{formatearMoneda(p.montoMes)}</span>
               </li>
             ))}
           </ul>

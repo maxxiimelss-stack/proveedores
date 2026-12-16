@@ -9,10 +9,17 @@ interface ModalProps {
   abierto: boolean
   titulo: string
   onCerrar: () => void
+  /** Ancho máximo desde `sm:`. "lg" para formularios con tablas (recepción). Por defecto "md". */
+  ancho?: AnchoModal
   children: ReactNode
 }
 
-export function Modal({ abierto, titulo, onCerrar, children }: ModalProps) {
+type AnchoModal = 'md' | 'lg'
+
+// Clases completas (no armadas con template) para que Tailwind las encuentre al escanear el código.
+const ANCHOS: Record<AnchoModal, string> = { md: 'sm:max-w-md', lg: 'sm:max-w-2xl' }
+
+export function Modal({ abierto, titulo, onCerrar, ancho = 'md', children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const idTitulo = useId()
 
@@ -31,13 +38,13 @@ export function Modal({ abierto, titulo, onCerrar, children }: ModalProps) {
       onClose={onCerrar}
       // Click en el fondo oscuro: el target es el propio <dialog>, no su contenido.
       onClick={(e) => e.target === e.currentTarget && onCerrar()}
-      className="m-0 mt-auto w-full max-w-none rounded-t-2xl border border-b-0 border-zinc-800 bg-zinc-900 p-0 text-zinc-100 shadow-2xl shadow-black/50 backdrop:bg-black/70 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-md sm:rounded-xl sm:border-b"
+      className={`m-0 mt-auto w-full max-w-none rounded-t-2xl border border-b-0 border-borde bg-surface p-0 text-texto shadow-2xl shadow-sombra backdrop:bg-velo backdrop:backdrop-blur-sm sm:m-auto sm:rounded-xl sm:border-b ${ANCHOS[ancho]}`}
     >
       {/* El contenido se monta solo cuando está abierto: así cada apertura arranca con el formulario limpio. */}
       {abierto && (
         <div className="max-h-[85dvh] overflow-y-auto">
-          <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-5 py-3.5">
-            <h2 id={idTitulo} className="text-[15px] font-semibold text-zinc-100">
+          <div className="flex items-center justify-between gap-3 border-b border-borde px-5 py-3.5">
+            <h2 id={idTitulo} className="text-[15px] font-semibold text-texto">
               {titulo}
             </h2>
             <Boton variante="fantasma" icono={X} aria-label="Cerrar" onClick={onCerrar} className="-mr-2" />

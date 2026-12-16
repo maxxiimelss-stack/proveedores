@@ -77,7 +77,7 @@ export function ProveedoresPage() {
           className="sm:max-w-sm"
         />
         {visibles.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-sm text-zinc-500">
+          <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-texto-3">
             Ningún proveedor coincide con "{busqueda.trim()}".
           </p>
         ) : (
@@ -119,7 +119,7 @@ export function ProveedoresPage() {
         titulo="Dar de baja proveedor"
         mensaje={
           <>
-            ¿Dar de baja a <strong className="font-medium text-zinc-100">{aDarDeBaja?.razonSocial}</strong>? Sus productos y pedidos
+            ¿Dar de baja a <strong className="font-medium text-texto">{aDarDeBaja?.razonSocial}</strong>? Sus productos y pedidos
             dejan de aparecer en la app, pero no se borran de la base de datos.
           </>
         }

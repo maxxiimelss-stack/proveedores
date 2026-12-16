@@ -167,7 +167,7 @@ export function ArmarPedidoPage() {
   }
 
   const volver = (
-    <Link to="/pedidos" className="mb-4 inline-flex items-center gap-1.5 text-sm text-zinc-400 transition-colors hover:text-zinc-100">
+    <Link to="/pedidos" className="mb-4 inline-flex items-center gap-1.5 text-sm text-texto-2 transition-colors hover:text-texto">
       <ArrowLeft className="size-4" aria-hidden />
       Pedidos
     </Link>
@@ -184,7 +184,7 @@ export function ArmarPedidoPage() {
     )
   } else if (visibles.length === 0) {
     listado = (
-      <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-sm text-zinc-500">
+      <p className="rounded-xl border border-dashed border-borde px-4 py-8 text-center text-sm text-texto-3">
         {soloAgregados && !busqueda.trim()
           ? 'Todavía no cargaste cantidades.'
           : `Ningún producto${soloAgregados ? ' agregado' : ''} coincide con "${busqueda.trim()}".`}
@@ -192,7 +192,7 @@ export function ArmarPedidoPage() {
     )
   } else {
     listado = (
-      <ul className={`${CLASE_TARJETA} divide-y divide-zinc-800/70 overflow-hidden`}>
+      <ul className={`${CLASE_TARJETA} divide-y divide-borde overflow-hidden`}>
         {visibles.map((r) => (
           <FilaArmado
             key={r.producto.id}
@@ -227,7 +227,7 @@ export function ArmarPedidoPage() {
         icono={Truck}
         titulo="Primero cargá un proveedor"
         accion={
-          <Link to="/proveedores" className="text-sm font-medium text-marca-400 transition-colors hover:text-marca-300">
+          <Link to="/proveedores" className="text-sm font-medium text-acento-texto transition-colors hover:text-acento-hover">
             Ir a Proveedores
           </Link>
         }
@@ -266,25 +266,25 @@ export function ArmarPedidoPage() {
             <div className={`${CLASE_TARJETA} flex flex-col gap-4 p-4`}>
               <div className="flex items-end justify-between gap-3">
                 <div>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-texto-3">
                     Costo {aConfirmar > 0 ? 'estimado parcial' : 'total estimado'} · {agregados.length}{' '}
                     {agregados.length === 1 ? 'producto' : 'productos'}
                   </p>
-                  <p className="text-xs text-zinc-600">Solo para control interno: no va en el mensaje.</p>
+                  <p className="text-xs text-texto-3">Solo para control interno: no va en el mensaje.</p>
                 </div>
-                <p className="text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">
-                  {aConfirmar > 0 && <span className="mr-1 text-base text-zinc-500">≥</span>}
+                <p className="text-2xl font-semibold tracking-tight text-texto tabular-nums">
+                  {aConfirmar > 0 && <span className="mr-1 text-base text-texto-3">≥</span>}
                   {formatearMoneda(total)}
                 </p>
               </div>
               {aConfirmar > 0 && (
-                <p className="text-xs text-amber-400/90">
+                <p className="text-xs text-aviso">
                   {aConfirmar === 1 ? '1 producto se pide' : `${aConfirmar} productos se piden`} en otra unidad que la de su costo
                   (ej: por caja con costo por kg): {aConfirmar === 1 ? 'queda' : 'quedan'} "a confirmar" y fuera del total.
                 </p>
               )}
               {sinCosto > 0 && (
-                <p className="text-xs text-amber-400/90">
+                <p className="text-xs text-aviso">
                   {sinCosto === 1 ? '1 producto no tiene' : `${sinCosto} productos no tienen`} costo cargado: el total real va a ser mayor.
                 </p>
               )}

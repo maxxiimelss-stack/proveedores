@@ -1,10 +1,11 @@
 import { MessageCircle, Pencil, Phone, Receipt, Trash2, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Proveedor } from '../../types'
+import { formatearCantidad } from '../../utils/cantidades'
 import { formatearMoneda } from '../../utils/formato'
 import { crearLinkWhatsApp } from '../../utils/whatsapp'
 import { Boton } from '../ui/Boton'
-import { clasesBoton } from '../ui/estilos'
+import { clasesBadge, clasesBoton } from '../ui/estilos'
 
 interface ProveedorCardProps {
   proveedor: Proveedor
@@ -14,31 +15,40 @@ interface ProveedorCardProps {
 
 export function ProveedorCard({ proveedor, onEditar, onEliminar }: ProveedorCardProps) {
   return (
-    <li className="flex flex-col gap-4 rounded-xl border border-zinc-800 bg-zinc-900 p-4 transition-colors hover:border-zinc-700">
+    <li className="flex flex-col gap-4 rounded-xl border border-borde bg-surface shadow-sm shadow-sombra p-4 transition-colors hover:border-borde-fuerte">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium text-zinc-100">{proveedor.razonSocial}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-zinc-500 tabular-nums">
+          <p className="font-medium text-texto">{proveedor.razonSocial}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-texto-3 tabular-nums">
             <Phone className="size-3.5" aria-hidden />+{proveedor.telefono}
           </p>
         </div>
-        {proveedor.esContraBoleta && (
-          <span className="flex shrink-0 items-center gap-1 rounded-md bg-marca-500/10 px-2 py-0.5 text-xs font-medium text-marca-400 ring-1 ring-marca-500/20 ring-inset">
-            <Receipt className="size-3" aria-hidden />
-            Contra boleta
-          </span>
+        {/* Condiciones comerciales: se precargan al recibir mercadería. */}
+        {(proveedor.esContraBoleta || proveedor.descuentoHabitual > 0 || proveedor.preciosSinIva) && (
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {proveedor.esContraBoleta && (
+              <span className={clasesBadge('acento')}>
+                <Receipt className="size-3" aria-hidden />
+                Contra boleta
+              </span>
+            )}
+            {proveedor.descuentoHabitual > 0 && (
+              <span className={clasesBadge('neutro')}>Desc. {formatearCantidad(proveedor.descuentoHabitual)}%</span>
+            )}
+            {proveedor.preciosSinIva && <span className={clasesBadge('neutro')}>Precios sin IVA</span>}
+          </div>
         )}
       </div>
 
       {/* Métricas del mes corriente, calculadas por el backend */}
-      <dl className="grid grid-cols-2 divide-x divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-950/60">
+      <dl className="grid grid-cols-2 divide-x divide-borde rounded-lg border border-borde bg-app/60">
         <div className="px-3 py-2.5">
-          <dt className="text-xs text-zinc-500">Pedidos del mes</dt>
-          <dd className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-50 tabular-nums">{proveedor.pedidosMes}</dd>
+          <dt className="text-xs text-texto-3">Pedidos del mes</dt>
+          <dd className="mt-0.5 text-lg font-semibold tracking-tight text-texto tabular-nums">{proveedor.pedidosMes}</dd>
         </div>
         <div className="min-w-0 px-3 py-2.5">
-          <dt className="text-xs text-zinc-500">Monto del mes</dt>
-          <dd className="mt-0.5 truncate text-lg font-semibold tracking-tight text-zinc-50 tabular-nums">{formatearMoneda(proveedor.montoMes)}</dd>
+          <dt className="text-xs text-texto-3">Monto del mes</dt>
+          <dd className="mt-0.5 truncate text-lg font-semibold tracking-tight text-texto tabular-nums">{formatearMoneda(proveedor.montoMes)}</dd>
         </div>
       </dl>
 

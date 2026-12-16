@@ -56,22 +56,22 @@ export function LoginPage() {
       {/* Halo naranja muy sutil detrás de la tarjeta */}
       <div
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-marca-500/[0.06] blur-3xl"
+        className="pointer-events-none absolute top-1/2 left-1/2 size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-acento/[0.06] blur-3xl"
       />
 
       <main className="relative w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="grid size-11 place-items-center rounded-xl bg-marca-500 text-zinc-950 shadow-lg shadow-marca-500/20">
+          <span className="grid size-11 place-items-center rounded-xl bg-acento text-sobre-acento shadow-lg shadow-acento/20">
             <Boxes className="size-6" strokeWidth={2.25} aria-hidden />
           </span>
-          <h1 className="mt-4 text-xl font-semibold tracking-tight text-zinc-50">Control de Stock</h1>
-          <p className="mt-1 text-sm text-zinc-500">Ingresá para continuar</p>
+          <h1 className="mt-4 text-xl font-semibold tracking-tight text-texto">Control de Stock</h1>
+          <p className="mt-1 text-sm text-texto-3">Ingresá para continuar</p>
         </div>
 
         <form
           onSubmit={enviar}
           noValidate
-          className="flex flex-col gap-4 rounded-xl border border-zinc-800 bg-zinc-900 p-5 sm:p-6"
+          className="flex flex-col gap-4 rounded-xl border border-borde bg-surface shadow-sm shadow-sombra p-5 sm:p-6"
         >
           <Campo etiqueta="Usuario" htmlFor="login-usuario">
             <input
@@ -103,7 +103,7 @@ export function LoginPage() {
                 onClick={() => setVerPassword((v) => !v)}
                 aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 aria-pressed={verPassword}
-                className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-zinc-500 transition-colors hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-marca-500"
+                className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-texto-3 transition-colors hover:text-texto focus-visible:outline-2 focus-visible:outline-acento"
               >
                 {verPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
               </button>

@@ -14,12 +14,12 @@ export function Campo({ etiqueta, htmlFor, error, ayuda, children }: CampoProps)
   const mensaje = error ?? ayuda
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-[13px] font-medium text-zinc-300">
+      <label htmlFor={htmlFor} className="text-[13px] font-medium text-texto-2">
         {etiqueta}
       </label>
       {children}
       {mensaje && (
-        <p id={`${htmlFor}-msg`} className={`text-xs ${error ? 'text-red-400' : 'text-zinc-500'}`}>
+        <p id={`${htmlFor}-msg`} className={`text-xs ${error ? 'text-peligro' : 'text-texto-3'}`}>
           {mensaje}
         </p>
       )}

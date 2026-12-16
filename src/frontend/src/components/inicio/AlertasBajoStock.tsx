@@ -56,18 +56,18 @@ export function AlertasBajoStock() {
       <div className="grid gap-3 xl:grid-cols-2">
         {agruparPorProveedor(productos).map((grupo) => (
           <article key={grupo.proveedorId} className={`${CLASE_TARJETA} flex flex-col overflow-hidden`}>
-            <header className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
-              <h3 className="truncate text-sm font-semibold text-zinc-100">{grupo.nombreProveedor}</h3>
-              <span className="shrink-0 text-xs text-zinc-500 tabular-nums">
+            <header className="flex items-center justify-between gap-3 border-b border-borde px-4 py-3">
+              <h3 className="truncate text-sm font-semibold text-texto">{grupo.nombreProveedor}</h3>
+              <span className="shrink-0 text-xs text-texto-3 tabular-nums">
                 {grupo.productos.length} {grupo.productos.length === 1 ? 'producto' : 'productos'}
               </span>
             </header>
-            <ul className="flex-1 divide-y divide-zinc-800/70">
+            <ul className="flex-1 divide-y divide-borde">
               {grupo.productos.map((producto) => (
                 <li key={producto.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-zinc-200">{producto.nombre}</p>
-                    <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
+                    <p className="truncate text-sm font-medium text-texto">{producto.nombre}</p>
+                    <p className="mt-0.5 text-xs text-texto-3 tabular-nums">
                       Stock {formatearCantidad(producto.stockActual)} · mínimo {formatearCantidad(producto.stockMinimo)}{producto.unidadDefecto && ` ${producto.unidadDefecto}`}
                     </p>
                   </div>
@@ -75,7 +75,7 @@ export function AlertasBajoStock() {
                 </li>
               ))}
             </ul>
-            <div className="grid grid-cols-2 gap-2 border-t border-zinc-800 p-3">
+            <div className="grid grid-cols-2 gap-2 border-t border-borde p-3">
               {/* Atajo a "Armar pedido" con el proveedor ya elegido y sus faltantes precargados. */}
               <Link to={`/pedidos/armar?proveedorId=${grupo.proveedorId}`} className={clasesBoton('primario')}>
                 <PackagePlus className="size-4" aria-hidden />
@@ -103,11 +103,11 @@ export function AlertasBajoStock() {
   return (
     <section aria-labelledby="titulo-alertas">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id="titulo-alertas" className="flex items-center gap-2 text-[15px] font-semibold text-zinc-100">
-          <TriangleAlert className="size-4 text-red-400" aria-hidden />
+        <h2 id="titulo-alertas" className="flex items-center gap-2 text-[15px] font-semibold text-texto">
+          <TriangleAlert className="size-4 text-peligro" aria-hidden />
           Alertas de bajo stock
           {productos && productos.length > 0 && (
-            <span className="rounded-md bg-red-500/10 px-1.5 py-0.5 text-xs font-semibold text-red-400 tabular-nums ring-1 ring-red-500/20 ring-inset">
+            <span className="rounded-md bg-peligro/10 px-1.5 py-0.5 text-xs font-semibold text-peligro tabular-nums ring-1 ring-peligro/20 ring-inset">
               {productos.length}
             </span>
           )}
@@ -115,7 +115,7 @@ export function AlertasBajoStock() {
         {productos && productos.length > 0 && (
           <Link
             to="/productos?bajoStock=1"
-            className="group flex shrink-0 items-center gap-1 text-sm font-medium text-zinc-400 transition-colors hover:text-zinc-100"
+            className="group flex shrink-0 items-center gap-1 text-sm font-medium text-texto-2 transition-colors hover:text-texto"
           >
             Ver todos <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
           </Link>

@@ -1,16 +1,17 @@
 // Clases de Tailwind compartidas. Están en un .ts aparte (y no dentro de Boton.tsx) porque
 // también las usan los <a> que se ven como botones, por ejemplo los links de WhatsApp.
+// Todas usan colores SEMÁNTICOS (bg-surface, text-texto, bg-acento...) definidos en index.css:
+// el mismo botón se ve bien en modo claro y en modo oscuro sin un solo "dark:".
 
 export type VarianteBoton = 'primario' | 'secundario' | 'peligro' | 'whatsapp' | 'fantasma'
 
 const VARIANTES: Record<VarianteBoton, string> = {
-  // Texto oscuro sobre naranja: mucho mejor contraste que blanco sobre naranja.
-  primario: 'bg-marca-500 text-zinc-950 hover:bg-marca-400',
-  secundario: 'border border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800',
-  peligro: 'bg-red-600 text-white hover:bg-red-500',
-  // Verde sobrio: tono bajo con borde, no un verde saturado que compita con el naranja.
-  whatsapp: 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 hover:border-emerald-500/40 hover:bg-emerald-500/15',
-  fantasma: 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100',
+  primario: 'bg-acento text-sobre-acento shadow-sm shadow-sombra hover:bg-acento-hover',
+  secundario: 'border border-borde bg-surface text-texto shadow-sm shadow-sombra hover:border-borde-fuerte hover:bg-elevated',
+  peligro: 'bg-peligro-solido text-white hover:brightness-110',
+  // Verde salvia con borde: tono bajo, no compite con el acento.
+  whatsapp: 'border border-exito/25 bg-exito/10 text-exito hover:border-exito/40 hover:bg-exito/15',
+  fantasma: 'text-texto-2 hover:bg-elevated hover:text-texto',
 }
 
 /** Los botones miden 36–40 px de alto para que sean cómodos de tocar en el celu. */
@@ -18,7 +19,7 @@ export function clasesBoton(variante: VarianteBoton = 'primario', soloIcono = fa
   return [
     'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium',
     'transition-colors duration-150',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-500',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento',
     'disabled:pointer-events-none disabled:opacity-40',
     soloIcono ? 'size-9' : 'h-9 px-3.5',
     VARIANTES[variante],
@@ -26,13 +27,29 @@ export function clasesBoton(variante: VarianteBoton = 'primario', soloIcono = fa
 }
 
 export const CLASE_INPUT =
-  'block h-10 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-100 ' +
-  'transition-colors placeholder:text-zinc-500 hover:border-zinc-700 ' +
-  'focus:border-marca-500 focus:ring-2 focus:ring-marca-500/20 focus:outline-none ' +
-  'aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-500/20'
+  'block h-10 w-full rounded-lg border border-borde bg-surface px-3 text-sm text-texto ' +
+  'transition-colors placeholder:text-texto-3 hover:border-borde-fuerte ' +
+  'focus:border-acento focus:ring-2 focus:ring-acento/20 focus:outline-none ' +
+  'aria-[invalid=true]:border-peligro/70 aria-[invalid=true]:focus:ring-peligro/20'
 
-/** Contenedor estándar de tarjetas: fondo zinc-900, borde fino y sin sombras. */
-export const CLASE_TARJETA = 'rounded-xl border border-zinc-800 bg-zinc-900'
+/** Contenedor estándar de tarjetas: superficie, borde fino y una sombra apenas perceptible (solo se nota en claro). */
+export const CLASE_TARJETA = 'rounded-xl border border-borde bg-surface shadow-sm shadow-sombra'
 
 /** Checkbox nativo con el acento de la marca. */
-export const CLASE_CHECKBOX = 'size-4 rounded border-zinc-700 accent-marca-500'
+export const CLASE_CHECKBOX = 'size-4 rounded border-borde-fuerte accent-acento'
+
+/** Badges de estado (Pendiente, Contra boleta, Nota de crédito...): tinte suave + texto del mismo tono. */
+export type TonoBadge = 'acento' | 'exito' | 'aviso' | 'peligro' | 'info' | 'neutro'
+
+const TONOS_BADGE: Record<TonoBadge, string> = {
+  acento: 'bg-acento-suave text-acento-texto ring-acento/20',
+  exito: 'bg-exito/10 text-exito ring-exito/20',
+  aviso: 'bg-aviso/10 text-aviso ring-aviso/25',
+  peligro: 'bg-peligro/10 text-peligro ring-peligro/20',
+  info: 'bg-info/10 text-info ring-info/20',
+  neutro: 'bg-elevated text-texto-2 ring-borde',
+}
+
+export function clasesBadge(tono: TonoBadge): string {
+  return `inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${TONOS_BADGE[tono]}`
+}

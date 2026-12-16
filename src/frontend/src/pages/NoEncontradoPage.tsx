@@ -9,7 +9,7 @@ export function NoEncontradoPage() {
       titulo="Página no encontrada"
       descripcion="La dirección no existe o cambió."
       accion={
-        <Link to="/" className="text-sm font-medium text-marca-400 transition-colors hover:text-marca-300">
+        <Link to="/" className="text-sm font-medium text-acento-texto transition-colors hover:text-acento-hover">
           Volver al inicio
         </Link>
       }

@@ -15,7 +15,7 @@ interface BuscadorProps {
 export function Buscador({ valor, onCambiar, placeholder, etiqueta, className = '', autoFocus }: BuscadorProps) {
   return (
     <div className={`relative ${className}`}>
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-500" aria-hidden />
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-texto-3" aria-hidden />
       <input
         type="search"
         aria-label={etiqueta}
@@ -31,7 +31,7 @@ export function Buscador({ valor, onCambiar, placeholder, etiqueta, className = 
           type="button"
           onClick={() => onCambiar('')}
           aria-label="Limpiar búsqueda"
-          className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-zinc-500 transition-colors hover:text-zinc-200"
+          className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-texto-3 transition-colors hover:text-texto"
         >
           <X className="size-4" aria-hidden />
         </button>

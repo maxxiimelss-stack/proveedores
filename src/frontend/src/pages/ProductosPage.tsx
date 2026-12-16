@@ -190,7 +190,7 @@ export function ProductosPage() {
       {total > 0 && (
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-500" aria-hidden />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-texto-3" aria-hidden />
             <input
               type="search"
               aria-label="Buscar producto por nombre"
@@ -213,7 +213,7 @@ export function ProductosPage() {
               </option>
             ))}
           </select>
-          <label className="flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-300 transition-colors select-none hover:border-zinc-700">
+          <label className="flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg border border-borde bg-app px-3 text-sm text-texto-2 transition-colors select-none hover:border-borde-fuerte">
             <input
               type="checkbox"
               className={CLASE_CHECKBOX}
@@ -226,7 +226,7 @@ export function ProductosPage() {
       )}
 
       {hayFiltros && productos.data && filtrados.length > 0 && (
-        <p className="mb-3 text-[13px] text-zinc-500 tabular-nums">
+        <p className="mb-3 text-[13px] text-texto-3 tabular-nums">
           Mostrando {filtrados.length} de {total}
         </p>
       )}
@@ -248,7 +248,7 @@ export function ProductosPage() {
             titulo="Primero cargá un proveedor"
             descripcion="Cada producto pertenece a un proveedor."
             accion={
-              <Link to="/proveedores" className="text-sm font-medium text-marca-400 transition-colors hover:text-marca-300">
+              <Link to="/proveedores" className="text-sm font-medium text-acento-texto transition-colors hover:text-acento-hover">
                 Ir a Proveedores
               </Link>
             }
@@ -268,7 +268,7 @@ export function ProductosPage() {
         titulo="Eliminar producto"
         mensaje={
           <>
-            ¿Eliminar <strong className="font-medium text-zinc-100">{aEliminar?.nombre}</strong>? Se borra definitivamente y no se
+            ¿Eliminar <strong className="font-medium text-texto">{aEliminar?.nombre}</strong>? Se borra definitivamente y no se
             puede deshacer.
           </>
         }
