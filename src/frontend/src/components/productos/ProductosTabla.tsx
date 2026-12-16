@@ -37,8 +37,10 @@ export function ProductosTabla({
   onEditar,
   onEliminar,
 }: ProductosTablaProps) {
+  // relative: sin esto, el <span sr-only> (position: absolute) del encabezado escapa del scroll horizontal
+  // y ensancha TODA la página en el celu (el navegador la muestra alejada).
   return (
-    <div className={`${CLASE_TARJETA} overflow-x-auto`}>
+    <div className={`${CLASE_TARJETA} relative overflow-x-auto`}>
       <table className="w-full min-w-[920px] text-sm">
         <thead>
           <tr className="border-b border-borde text-left">

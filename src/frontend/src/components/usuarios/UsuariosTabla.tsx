@@ -18,8 +18,10 @@ const BOTON_ACCION =
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:bg-transparent aria-disabled:hover:text-texto-2'
 
 export function UsuariosTabla({ usuarios, usernameActual, onCambiarPassword, onEliminar }: UsuariosTablaProps) {
+  // relative: sin esto, el <span sr-only> (position: absolute) del encabezado escapa del scroll horizontal
+  // y ensancha TODA la página en el celu (el navegador la muestra alejada).
   return (
-    <div className={`${CLASE_TARJETA} overflow-x-auto`}>
+    <div className={`${CLASE_TARJETA} relative overflow-x-auto`}>
       {/* table-fixed: la columna Usuario toma el resto y trunca; así entra entera en un celu de 360 px sin scroll. */}
       <table className="w-full table-fixed text-sm">
         <thead>

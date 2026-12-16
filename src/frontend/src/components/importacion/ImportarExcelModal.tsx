@@ -84,7 +84,7 @@ function ContenidoImportacion({ entidad, onCerrar, onImportado }: Omit<ImportarE
   }
 
   async function confirmar() {
-    if (!archivo) return
+    if (!archivo || confirmando) return
     setConfirmando(true)
     setError(null)
     try {

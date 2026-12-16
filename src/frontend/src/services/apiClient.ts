@@ -2,9 +2,13 @@
 // Los servicios de cada recurso (productos, proveedores, pedidos) se apoyan en esto,
 // así la URL base, los headers, el timeout y la traducción de errores viven en un solo lugar.
 // También es el único que agrega el JWT (Authorization: Bearer) y reacciona a un 401.
-import { cerrarSesion, obtenerToken } from './sesion'
+import { obtenerToken, vencerSesion } from './sesion'
 
 const TIMEOUT_MS = 15_000
+
+/** Única ruta donde un 401 significa "credenciales incorrectas" y no "sesión vencida". */
+export const RUTA_LOGIN = '/auth/login'
+export const MENSAJE_SESION_VENCIDA = 'Tu sesión venció. Volvé a ingresar.'
 
 /** URL base sin barra final, leída de VITE_API_URL (ver .env.example). */
 const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
@@ -69,11 +73,12 @@ async function enviar(metodo: MetodoHttp, ruta: string, body?: unknown, timeoutM
     throw new ApiError('No se pudo conectar con la API. ¿Está levantado el backend?', 0)
   }
 
-  // 401 con token = el token venció o es inválido: se borra la sesión y RutaProtegida manda al login.
-  // (Un 401 SIN token es el login con credenciales incorrectas: ahí solo se muestra el mensaje.)
-  if (respuesta.status === 401 && token) {
-    cerrarSesion()
-    throw new ApiError('Tu sesión expiró. Ingresá de nuevo.', 401)
+  // 401 fuera del login = la sesión ya no sirve (venció, o el token expiró en el navegador y la request
+  // salió sin él). Se borra y RutaProtegida manda al login con el aviso. En /auth/login, un 401 son
+  // credenciales incorrectas: ahí solo se muestra el mensaje.
+  if (respuesta.status === 401 && ruta !== RUTA_LOGIN) {
+    vencerSesion()
+    throw new ApiError(MENSAJE_SESION_VENCIDA, 401)
   }
 
   if (!respuesta.ok) {
